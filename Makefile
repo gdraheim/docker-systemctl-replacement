@@ -505,6 +505,11 @@ tmp/systemctl3.py: files/docker/systemctl3.py $(STRIP_PYTHON3_SRC) Makefile
 	@ $(STRIP_PYTHON3) $< -o $@ $V --no-comments --run-python=python3
 	chmod +x $@
 
+tmp/package.py: package.py $(STRIP_PYTHON3_SRC) Makefile
+	test -d $(dir $@) || mkdir -v $(dir $@)
+	@ $(STRIP_PYTHON3) $< -o $@ $V --no-comments --run-python=python3
+	chmod +x $@
+
 MYPY = mypy
 MYPY_WITH = --strict --show-error-codes --show-error-context 
 MYPY_OPTIONS = --no-warn-unused-ignores --python-version $(PYTHON_VERSION)
