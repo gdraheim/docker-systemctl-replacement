@@ -6191,25 +6191,32 @@ class Systemctl:
         """
         results: List[str] = []
         targets = modules or [self.get_default_target()]
+        mapped = { "enabled": "UnitFileState", "active": "ActiveState", "phase": "SubState", "pid": "MainPID"}
+        now = _now or max(1, len([want for want in self._only_property if want in mapped.keys() or want in mapped.values() ])) # pylint: disable=consider-iterating-dictionary
         for target in targets:
             units = self.target_default_services(target)
             logg.debug(" %s # %s", " ".join(units), target)
             for unit in units:
                 if unit not in results:
                     line = unit
-                    conf: Optional[SystemctlConf] = None
+                    current = {}
+                    if now > 1:
+                        try:
+                            from subprocess import getoutput
+                            show_unit = [ line.strip() for line in getoutput(F"systemctl show {unit}").splitlines() ]
+                            current = dict([tuple(showline.split("=",1)) for showline in show_unit ])
+                        except Exception as e: # pylint: disable=broad-exception-caught
+                            logg.info("systemctl show failed: %s", e)
+                            current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                    elif now:
+                        current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                    logg.fatal("%s current %s", now, current)
                     for prop in self._only_property:
                         val = self.unit_property(unit, prop)
-                        if prop in ["enabled", "UnitFileState", "active", "state", "ActivateState", "substate", "phase", "SubState", "pid", "mainpid", "MainPID"]:
-                            conf = conf if conf is not None else self.unitfiles.get_conf(unit)
-                            if conf is not None and prop in ("enabled", "UnitFileState"):
-                                val = self.get_enabled_from(conf)
-                            if conf is not None and prop in ("active", "state", "ActiveState"):
-                                val = self.get_active_from(conf)
-                            if conf is not None and prop in ("substate", "phase", "SubState"):
-                                val = self.get_substate_from(conf)
-                            if conf is not None and prop in ("pid", "mainpid", "MainPID"):
-                                val = self.active_pid_from(conf)
+                        if prop in current:
+                            val = current[prop]
+                        elif prop in mapped and mapped[prop] in current:
+                            val = current[mapped[prop]]
                         line = line + "\t" + val
                     results.append(line)
         return results
