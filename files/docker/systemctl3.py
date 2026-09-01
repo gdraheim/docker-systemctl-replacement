@@ -6196,14 +6196,22 @@ class Systemctl:
             logg.debug(" %s # %s", " ".join(units), target)
             for unit in units:
                 if unit not in results:
-                    if not _only_property:
-                        results.append(unit)
-                    else:
-                        line = ""
-                        for prop in _only_property:
-                            val = self.unit_property(unit, prop)
-                            line = val if not line else line + "\t" + val
-                        results.append(line)
+                    line = unit
+                    conf: Optional[SystemctlConf] = None
+                    for prop in self._only_property:
+                        val = self.unit_property(unit, prop)
+                        if prop in ["enabled", "UnitFileState", "active", "state", "ActivateState", "substate", "phase", "SubState", "pid", "mainpid", "MainPID"]:
+                            conf = conf if conf is not None else self.unitfiles.get_conf(unit)
+                            if conf is not None and prop in ("enabled", "UnitFileState"):
+                                val = self.get_enabled_from(conf)
+                            if conf is not None and prop in ("active", "state", "ActiveState"):
+                                val = self.get_active_from(conf)
+                            if conf is not None and prop in ("substate", "phase", "SubState"):
+                                val = self.get_substate_from(conf)
+                            if conf is not None and prop in ("pid", "mainpid", "MainPID"):
+                                val = self.active_pid_from(conf)
+                        line = line + "\t" + val
+                    results.append(line)
         return results
     def unit_property(self, unit: str, prop: str) -> str:
         conf = self.unitfiles.get_conf(unit)
