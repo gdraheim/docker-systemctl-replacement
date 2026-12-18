@@ -2732,7 +2732,6 @@ class SystemctlJournal:
             return os.execvp(cmd_args[0], cmd_args) # pragma: no cover
         elif lines:
             tail_cmd = get_exist_path(self.tail_cmds)
-            logg.fatal("%s => %s", self.tail_cmds, tail_cmd)
             if tail_cmd is None:
                 print("tail command not found")
                 return 1
