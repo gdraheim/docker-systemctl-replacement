@@ -1997,14 +1997,13 @@ class SystemctlUnitFiles:
         # Environment="VAR1=word word" VAR2=word3 "VAR3=$word 5 6"
         # and the $word is not expanded by other environment variables.
         try:
-            for real_line in env_part.split("\n"):
-                line = real_line.strip()
-                for found in re.finditer(r'\s*("[\w_]+=[^"]*"|[\w_]+=\S*)', line):
-                    part = found.group(1)
-                    if part.startswith('"'):
-                        part = part[1:-1]
-                    name, value = part.split("=", 1)
-                    yield name, value
+            joined = env_part.replace("\\\n", " ").strip()
+            for found in re.finditer(r'\s*("[\w_]+=[^"]*"|[\w_]+=\S*)', joined):
+                part = found.group(1)
+                if part.startswith('"'):
+                    part = part[1:-1]
+                name, value = part.split("=", 1)
+                yield name, value
         except OSError as e:
             logg.log(INFO_EXPAND, "while reading %s >> %s", env_part, e)
     def get_dependencies_unit(self, unit: str, styles: Optional[List[str]] = None) -> Dict[str, str]:

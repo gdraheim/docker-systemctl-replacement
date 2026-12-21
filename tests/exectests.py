@@ -5725,6 +5725,10 @@ class SystemctlBaseTest(unittest.TestCase):
             [Service]
             EnvironmentFile=/etc/sysconfig/zzb.conf
             Environment="VAR1=word1 word2" VAR2=word3 "VAR3=$word 5 6"
+            Environment="VAR4=line1 \\
+              line2" "VAR5=-Da=1\\
+            -Db=2" VAR6=word6 \\
+              VAR7=word7
             ExecStart=/usr/bin/printf $DEF1 $DEF2 \
                                 $VAR1 $VAR2 $VAR3
             [Install]
@@ -5739,6 +5743,10 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(out, r"^VAR1=word1 word2"))
         self.assertTrue(greps(out, r"^VAR2=word3"))
         self.assertTrue(greps(out, r"^VAR3=\$word 5 6"))
+        self.assertTrue(greps(out, r"^VAR4=line1    line2$"))
+        self.assertTrue(greps(out, r"^VAR5=-Da=1 -Db=2$"))
+        self.assertTrue(greps(out, r"^VAR6=word6$"))
+        self.assertTrue(greps(out, r"^VAR7=word7$"))
         a_lines = len(lines(out))
         #
         self.rm_testdir()
