@@ -6208,7 +6208,7 @@ class Systemctl:
                             current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
                     elif now:
                         current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
-                    logg.debug"%s state %s", now, dict([(statename, statevalue) for statename, statevalue in current.items() if "State" in statename or "Id" in statename]))
+                    logg.debug("%s state %s", now, dict([(statename, statevalue) for statename, statevalue in current.items() if "State" in statename or "Id" in statename]))
                     for prop in self._only_property:
                         val = self.unit_property(unit, prop)
                         if prop in current:
