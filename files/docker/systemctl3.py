@@ -6208,7 +6208,7 @@ class Systemctl:
                             current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
                     elif now:
                         current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
-                    logg.fatal("%s current %s", now, current)
+                    logg.debug"%s state %s", now, dict([(statename, statevalue) for statename, statevalue in current.items() if "State" in statename or "Id" in statename]))
                     for prop in self._only_property:
                         val = self.unit_property(unit, prop)
                         if prop in current:
@@ -6253,7 +6253,8 @@ class Systemctl:
         igno = self.expand_ignore_list(igno)
         logg.debug("ignored services filter for default.target:\n\t%s", igno)
         default_target = target or self.get_default_target()
-        return self.enabled_target_services(default_target, sysv, igno)
+        enabled = self.enabled_target_services(default_target, sysv, igno)
+        return [unit for unit in enabled if self.is_enabled(unit)]
     def enabled_target_services(self, target: str, sysv: str = "S", igno: Optional[List[str]] = None) -> List[str]:
         igno = igno if igno else []
         units: List[str] = []
