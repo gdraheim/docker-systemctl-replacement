@@ -125,44 +125,54 @@ _preset_folders: List[str] = [
     "/lib/systemd/system-preset",
 ]
 
+# allows to ignore preset of units
+_predef_folders: List[str] = [
+    "/etc/systemd/system-predef",
+    "/run/systemd/system-predef",
+    "/var/run/systemd/system-predef",
+    "/usr/local/lib/systemd/system-predef",
+    "/usr/lib/systemd/system-predef",
+    "/lib/systemd/system-predef",
+]
+
 _ignore_units: Dict[str, Dict[str, str]] = {
   "always" : {
     "system": """
-      network*
-      dbus*
-      systemd-*
-      kdump*
-      kmod*
+      masked network*
+      masked dbus*
+      masked systemd-*
+      masked kdump*
+      masked kmod*
     """,
     "services": """
-       purge-kernels.service
-       after-local.service
-       dm-event.*
+       masked purge-kernels.service
+       masked after-local.service
+       masked dm-event.*
     """,
     "targets": """
-      remote-fs.target
+      masked remote-fs.target
     """
   },
   "default" : {
     "centos": """
-      netconsole
-      network
-      console-setup.*
+      masked netconsole
+      masked network
+      masked console-setup.*
     """,
     "opensuse": """
-      raw
-      pppoe
-      *.local
-      boot.*
-      rpmconf*
-      postfix*
+      masked raw
+      masked pppoe
+      masked *.local
+      masked boot.*
+      masked rpmconf*
+      masked postfix*
     """,
     "ubuntu": """
-      network*
-      umount*
-      ondemand
-      *.local
-      e2scrub_reap
+      masked network*
+      masked umount*
+      masked ondemand
+      masked *.local
+      disable e2scrub_reap
     """
   }
 }
@@ -1051,10 +1061,29 @@ class PresetFile:
         return self
     def get_preset(self, unit: str) -> Optional[str]:
         for line in self._lines:
-            m = re.match(r"(enable|disable)\s+(\S+)", line)
+            m = re.match(r"(enable|disable|ignore)\s+(\S+)", line)
             if m:
                 status, pattern = m.group(1), m.group(2)
                 if fnmatch.fnmatchcase(unit, pattern):
+                    logg.debug("%s %s => %s %s", status, pattern, unit, strQ(self.filename()))
+                    return status
+        return None
+
+class PredefFile(PresetFile):
+    """ non-standard systemctl3 extension - consider unit disabled or masked no matter what """
+    def __init__(self, lines: Optional[List[str]] = None ) -> None:
+        PresetFile.__init__(self)
+        if lines:
+            self._lines = lines
+    def get_predef(self, unit: str) -> Optional[str]:
+        for line in self._lines:
+            m = re.match(r"(enabled?|disabled?|ignored?|maske?d?)\s+(\S+)", line)
+            if m:
+                status, pattern = m.group(1), m.group(2)
+                if fnmatch.fnmatchcase(unit, pattern):
+                    logg.debug("%s %s => %s %s", status, pattern, unit, strQ(self.filename()))
+                    return status
+                if fnmatch.fnmatchcase(unit+".service", pattern):
                     logg.debug("%s %s => %s %s", status, pattern, unit, strQ(self.filename()))
                     return status
         return None
@@ -1371,6 +1400,7 @@ class SystemctlUnitFiles:
     _SYSTEMD_UNIT_PATH: Optional[str]
     _SYSTEMD_SYSVINIT_PATH: Optional[str]
     _SYSTEMD_PRESET_PATH: Optional[str]
+    _SYSTEMD_PREDEF_PATH: Optional[str]
     _loaded_unit_files: float
     _loaded_sysv_files: float
     _loaded_sysv_conf: Dict[str, SystemctlConf]
@@ -1378,6 +1408,8 @@ class SystemctlUnitFiles:
     _file_for_sysv: Dict[str, str]
     _file_for_unit: Dict[str, str]
     _preset_file_list: Optional[Dict[str, PresetFile]]
+    _predef_file_list: Optional[Dict[str, PresetFile]]
+    _predef_ignores = []
     def __init__(self, root: str = NIX) -> None:
         self._root = root or _root
         self._user_mode = _user_mode
@@ -1386,6 +1418,7 @@ class SystemctlUnitFiles:
         self._SYSTEMD_UNIT_PATH = None
         self._SYSTEMD_SYSVINIT_PATH = None
         self._SYSTEMD_PRESET_PATH = None
+        self._SYSTEMD_PREDEF_PATH = None
         # and the actual internal runtime state
         self._loaded_unit_files: float = 0.0 # time.time()
         self._loaded_sysv_files: float = 0.0 # time.time()
@@ -1394,6 +1427,12 @@ class SystemctlUnitFiles:
         self._file_for_sysv = {} # name.service => /etc/init.d/name
         self._file_for_unit = {} # name.service => /etc/systemd/system/name.service
         self._preset_file_list = None # /etc/systemd/system-preset/* => file content
+        self._predef_file_list = None # /etc/systemd/system-predef/* => file content
+        ignores_0 = os.environ.get("SYSTEMD_IGNORESO", SYSTEMD_IGNORES0) # "always"
+        ignores_1 = os.environ.get("SYSTEMD_IGNORES1", SYSTEMD_IGNORES1) # "default"
+        ignores_2 = os.environ.get("SYSTEMD_IGNORES2", SYSTEMD_IGNORES2) # ""
+        ignores_3 = os.environ.get("SYSTEMD_IGNORES3", SYSTEMD_IGNORES3) # ""
+        self._predef_ignores = [ignores_3, ignores_2, ignores_1, ignores_0 ]
     def os_path(self, path: str) -> str:
         return os_path(self._root, path)
     def user(self) -> str:
@@ -1417,6 +1456,14 @@ class SystemctlUnitFiles:
                 yield expand_path(path.strip())
         if SYSTEMD_PRESET_PATH.endswith(":"):
             for p in _preset_folders:
+                yield expand_path(p.strip())
+    def predef_folders(self) -> Iterable[str]:
+        SYSTEMD_PREDEF_PATH = self.get_SYSTEMD_PREDEF_PATH()
+        for path in SYSTEMD_PREDEF_PATH.split(":"):
+            if path.strip():
+                yield expand_path(path.strip())
+        if SYSTEMD_PREDEF_PATH.endswith(":"):
+            for p in _predef_folders:
                 yield expand_path(p.strip())
     def init_folders(self) -> Iterable[str]:
         SYSTEMD_SYSVINIT_PATH = self.get_SYSTEMD_SYSVINIT_PATH()
@@ -1457,6 +1504,11 @@ class SystemctlUnitFiles:
             self._SYSTEMD_PRESET_PATH = os.environ.get("SYSTEMD_PRESET_PATH", ":")
         assert self._SYSTEMD_PRESET_PATH is not None
         return self._SYSTEMD_PRESET_PATH
+    def get_SYSTEMD_PREDEF_PATH(self) -> str:
+        if self._SYSTEMD_PREDEF_PATH is None:
+            self._SYSTEMD_PREDEF_PATH = os.environ.get("SYSTEMD_PREDEF_PATH", ":")
+        assert self._SYSTEMD_PREDEF_PATH is not None
+        return self._SYSTEMD_PREDEF_PATH
     def unit_file_folders(self) -> Iterable[str]:
         """ if --user then these folders are preferred """
         if self.user_mode():
@@ -2178,6 +2230,96 @@ class SystemctlUnitFiles:
             if status:
                 return status
         return None
+    def load_predef_files(self, *modules: str) -> List[str]: # -> [ preset-file-names,... ]
+        """ reads all preset files, returns the scanned files """
+        if self._predef_file_list is None:
+            self._predef_file_list = {}
+            assert self._predef_file_list is not None
+            for folder in self.predef_folders():
+                if not folder:
+                    continue
+                folder = self.os_path(folder)
+                if not os.path.isdir(folder):
+                    continue
+                for name in os.listdir(folder):
+                    if not name.endswith(".preset"):
+                        continue
+                    if name not in self._predef_file_list:
+                        path = os.path.join(folder, name)
+                        if os.path.isdir(path):
+                            continue
+                        preset = PredefFile().read(path)
+                        self._predef_file_list[name] = preset
+            logg.debug("found %s predef files", len(self._predef_file_list))
+        return sorted([name for name in self._predef_file_list if fnmatched(name, *modules)])
+    def get_predef_of_unit(self, unit: str, igno: Optional[List[str]] = None, show_all: bool = False, force: bool = False) -> Optional[str]:
+        """ get-predef [UNIT] check prdefined ignored status of this unit
+        """
+        self.load_predef_files()
+        assert self._predef_file_list is not None
+        for filename in sorted(self._predef_file_list.keys()):
+            preset = self._predef_file_list[filename]
+            status = preset.get_predef(unit)
+            if status:
+                return status
+        if igno is None:
+            igno = self.predef_ignores(show_all, force)
+        if igno:
+            internal = PredefFile(igno)
+            status = internal.get_predef(unit)
+            if status:
+                return status
+        return None
+    def ignored_unit(self, unit: str, ignore_list: List[str]) -> str:
+        preset = self.get_predef_of_unit(unit, ignore_list)
+        if preset and preset.startswith("mask"):
+            return "masked"
+        if preset and preset.startswith("disable"):
+            return "disabled"
+        return NIX
+    def predef_ignores(self, show_all: bool = False, force: bool = False) -> List[str]:
+        if show_all:
+            self._predef_ignores = self._predef_ignores[ 0 ]
+            if force:
+                self._predef_ignores = []
+        return self.expand_ignore_list(self._predef_ignores)
+    def expand_ignore_list(self, folders: List[str]) -> List[str]:
+        igno = []
+        for folder in folders:
+            if not folder:
+                continue
+            try:
+                if folder in _ignore_units:
+                    for _, patterns in _ignore_units[folder].items():
+                        for pattern_line in patterns.splitlines():
+                            pattern = pattern_line.strip()
+                            if not pattern or pattern.startswith("#"):
+                                continue
+                            igno.append(pattern)
+                elif os.path.isdir(folder):
+                    for filename in os.listdir(folder):
+                        filepath = os.path.join(folder, filename)
+                        if not os.path.isfile(filepath):
+                            continue
+                        for line in open(filepath, "r", encoding="utf-8"):
+                            pattern = line.strip()
+                            if not pattern or pattern.startswith("#"):
+                                continue
+                            igno.append(pattern)
+                elif os.path.isfile(folder):
+                    filepath = folder
+                    if os.path.isfile(filepath):
+                        for line in open(filepath, "r", encoding="utf-8"):
+                            pattern = line.strip()
+                            if not pattern or pattern.startswith("#"):
+                                continue
+                            igno.append(pattern)
+                else:
+                    logg.error("did not find ignore folder %s", folder)
+            except OSError as e:
+                logg.error("could not read ignore folder %s", folder)
+        logg.log(DEBUG_TARGET_LIST, "loaded igno patterns = %s", igno)
+        return igno
     def check_env_conditions(self, conf: SystemctlConf, section: str = Unit, warning: int = logging.WARNING) -> List[str]:
         problems: List[str] = []
         unit = conf.name()
@@ -6136,50 +6278,6 @@ class Systemctl:
         if env_files:
             yield "EnvironmentFile", " ".join(env_files)
     #
-    def expand_ignore_list(self, folders: List[str]) -> List[str]:
-        igno = []
-        for folder in folders:
-            if not folder:
-                continue
-            try:
-                if folder in _ignore_units:
-                    for _, patterns in _ignore_units[folder].items():
-                        for pattern_line in patterns.splitlines():
-                            pattern = pattern_line.strip()
-                            if not pattern or pattern.startswith("#"):
-                                continue
-                            igno.append(pattern)
-                elif os.path.isdir(folder):
-                    for filename in os.listdir(folder):
-                        filepath = os.path.join(folder, filename)
-                        if not os.path.isfile(filepath):
-                            continue
-                        for line in open(filepath, "r", encoding="utf-8"):
-                            pattern = line.strip()
-                            if not pattern or pattern.startswith("#"):
-                                continue
-                            igno.append(pattern)
-                elif os.path.isfile(folder):
-                    filepath = folder
-                    if os.path.isfile(filepath):
-                        for line in open(filepath, "r", encoding="utf-8"):
-                            pattern = line.strip()
-                            if not pattern or pattern.startswith("#"):
-                                continue
-                            igno.append(pattern)
-                else:
-                    logg.error("did not find ignore folder %s", folder)
-            except OSError as e:
-                logg.error("could not read ignore folder %s", folder)
-        logg.log(DEBUG_TARGET_LIST, "loaded igno patterns = %s", igno)
-        return igno
-    def _ignored_unit(self, unit: str, ignore_list: List[str]) -> bool:
-        for ignore in ignore_list:
-            if fnmatch.fnmatchcase(unit, ignore):
-                return True # ignore
-            if fnmatch.fnmatchcase(unit, ignore+".service"):
-                return True # ignore
-        return False
     def default_services_modules(self, *modules: str) -> List[str]:
         """ default-services -- show the default services
             This is used internally to know the list of service to be started in the 'get-default'
@@ -6241,16 +6339,7 @@ class Systemctl:
         """ get the default services for a target - this will ignore a number of services,
             use '--all' and --force' to get more services.
         """
-        ignores_0 = os.environ.get("SYSTEMD_IGNORESO", SYSTEMD_IGNORES0) # "always"
-        ignores_1 = os.environ.get("SYSTEMD_IGNORES1", SYSTEMD_IGNORES1) # "default"
-        ignores_2 = os.environ.get("SYSTEMD_IGNORES2", SYSTEMD_IGNORES2) # ""
-        ignores_3 = os.environ.get("SYSTEMD_IGNORES3", SYSTEMD_IGNORES3) # ""
-        igno = [ignores_3, ignores_2, ignores_1, ignores_0 ]
-        if self._show_all:
-            igno = [ ignores_0 ]
-            if self._force:
-                igno = []
-        igno = self.expand_ignore_list(igno)
+        igno = self.unitfiles.predef_ignores(self._show_all, self._force)
         logg.debug("ignored services filter for default.target:\n\t%s", igno)
         default_target = target or self.get_default_target()
         enabled = self.enabled_target_services(default_target, sysv, igno)
@@ -6333,7 +6422,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self._ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit, igno):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         units.append(unit)
@@ -6352,7 +6441,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self._ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit, igno):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         conf = self.unitfiles.load_conf(unit)
@@ -6377,7 +6466,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self._ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit, igno):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
@@ -6394,7 +6483,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self._ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit, igno):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
@@ -6424,7 +6513,7 @@ class Systemctl:
                         # one from the init.d script, so if both exist then the sysv init.d script is ignored.
                         logg.info("sysv ignored as systemd descriptor exists (you need to clean up the system)")
                         continue
-                    if self._ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit, igno):
                         continue # ignore
                     units.append(unit)
         return units
@@ -6432,7 +6521,7 @@ class Systemctl:
         units: List[str] = []
         deps = self.unitfiles.get_required_dependencies(target)
         for unit in sorted(deps):
-            if self._ignored_unit(unit, igno):
+            if self.unitfiles.ignored_unit(unit, igno):
                 continue # ignore
             if unit.endswith(unit_type):
                 if unit not in units:
@@ -7157,6 +7246,8 @@ def runcommand(command: str, *modules: str) -> int:
         print_str(systemctl.get_default_target())
     elif command in ["get-preset"]:
         print_str(systemctl.unitfiles.get_preset_of_unit(*modules))
+    elif command in ["get-predef"]:
+        print_str(systemctl.unitfiles.get_predef_of_unit(*modules, show_all = _show_all, force = _force))
     elif command in ["halt"]:
         exitcode = is_not_ok(systemctl.halt_target())
     elif command in ["init"]:
