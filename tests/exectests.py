@@ -11619,6 +11619,62 @@ class SystemctlBaseTest(unittest.TestCase):
         self.rm_testdir()
         self.coverage()
         self.end()
+    def test_3110_unusual_operations_for__mask_folder(self) -> None:
+        """ check that mask/unmask folder is working correctly """
+        self.begin()
+        real, vv = False, "-vv"
+        testname = self.testname()
+        testdir = self.testdir()
+        root = self.root(testdir)
+        systemctl = cover() + _systemctl_py + " --root=" + root
+        text_file(os_path(root, "/usr/lib/systemd/system/zzb.service"), """
+            [Unit]
+            Description=Testing B
+            [Service]
+            ExecStart=/bin/sleep 2
+            [Install]
+            WantedBy=multi-user.target""")
+        text_file(os_path(root, "/usr/lib/systemd/system/zzc.local"), """
+            [Unit]
+            Description=Testing L
+            [Service]
+            ExecStart=/bin/sleep 3
+            [Install]
+            WantedBy=multi-user.target""")
+        #
+        cmd = "{systemctl} is-enabled zzb.service"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 1)
+        self.assertEqual(out.strip(), "disabled")
+        #
+        cmd = "{systemctl} get-fixed-preset zzb.service"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(out.strip(), "")
+        #
+        cmd = "{systemctl} get-fixed-preset zzc.local"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(out.strip(), "masked")
+        # .........................................
+        text_file(os_path(root, "/usr/lib/systemctl/zzb.preset"), """
+            # keep it disabled
+            masked zzb.service""")
+        #
+        cmd = "{systemctl} get-fixed-preset zzb.service"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(out.strip(), "masked")
+        #
+        cmd = "{systemctl} get-fixed-preset zzc.local"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(out.strip(), "masked")
     def test_3120_start_default_target(self, real: bool = False) -> None:
         """ check the 'default-services' to know the enabled services """
         self.begin()
@@ -12029,6 +12085,131 @@ class SystemctlBaseTest(unittest.TestCase):
         out, end = output2(cmd.format(**locals()))
         logg.info(" %s =>%s\n%s", cmd, end, out)
         self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl3} default-services {now}"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        if not real:
+            self.assertEqual(len(lines(out)), 1)
+        self.assertEqual(end, 0)
+        #
+        self.assertFalse(greps(out, "a.service"))
+        self.assertTrue(greps(out, "b.service"))
+        self.assertFalse(greps(out, "c.service"))
+        #
+        if not real:
+            cmd = "{systemctl} start multi-user.target"
+            out, end = output2(cmd.format(**locals()))
+            logg.info(" %s =>%s\n%s", cmd, end, out)
+            self.assertEqual(end, 0)
+            #
+            top = greps(_recent(output(_top_list)), testsleep)
+            logg.info("top>>>\n| %s", "\n| ".join(top))
+            self.assertEqual(len(greps(top, testsleep)), 1)
+            #
+            cmd = "{systemctl} stop multi-user.target"
+            out, end = output2(cmd.format(**locals()))
+            logg.info(" %s =>%s\n%s", cmd, end, out)
+            self.assertEqual(end, 0)
+            #
+            top = greps(_recent(output(_top_list)), testsleep)
+            logg.info("top>>>\n| %s", "\n| ".join(top))
+            self.assertEqual(len(greps(top, testsleep)), 0)
+        #
+        self.rm_zzfiles(root)
+        self.rm_testdir()
+        self.coverage()
+        self.end()
+    def test_3128_start_default_target_masked_preset(self, real: bool = False) -> None:
+        """ check the 'default-services' to know the enabled and masked preset services"""
+        self.begin()
+        testname = self.testname()
+        testdir = self.testdir()
+        root = self.root(testdir, real)
+        self.rm_zzfiles(root)
+        systemctl3 = cover() + _systemctl_py + " --root=" + root
+        systemctl = systemctl3 if not real else "/usr/bin/systemctl"
+        testsleep = self.testname("sleep")
+        text_file(os_path(root, "/usr/lib/systemd/system/zza.service"), """
+            [Unit]
+            Description=Testing A""")
+        text_file(os_path(root, "/usr/lib/systemd/system/zzb.service"), """
+            [Unit]
+            Description=Testing B
+            [Service]
+            ExecStart={root}/bin/{testsleep} 2
+            [Install]
+            WantedBy=multi-user.target
+            """.format(**locals()))
+        text_file(os_path(root, "/usr/lib/systemd/system/zzc.service"), """
+            [Unit]
+            Description=Testing C
+            [Service]
+            ExecStart={root}/bin/{testsleep} 2
+            [Install]
+            WantedBy=multi-user.target
+            """.format(**locals()))
+        if not real:
+            text_file(os_path(root, "/etc/systemd/system/basic.target"), """
+            [Unit]
+            Description=Basic Runlevel
+            Requires=sockets.target""")
+            text_file(os_path(root, "/etc/systemd/system/multi-user.target"), """
+            [Unit]
+            Description=Basic Runlevel
+            Requires=basic.target""")
+            text_file(os_path(root, "/etc/systemd/system/graphical.target"), """
+            [Unit]
+            Description=Basic Runlevel
+            Requires=multi-user.target""")
+        copy_tool(_bin_sleep, "{root}/bin/{testsleep}".format(**locals()))
+        now = "--now --now" if real else "--now"
+        #
+        cmd = "{systemctl3} daemon-reload"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(len(lines(out)), 0)
+        self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl3} default-services {now}"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        if not real:
+            self.assertEqual(len(lines(out)), 0)
+        self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl} --no-legend enable zzb.service"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl3} default-services {now}"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        if not real:
+            self.assertEqual(len(lines(out)), 1)
+        self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl} --no-legend enable zzc.service"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        #
+        cmd = "{systemctl3} default-services {now}"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        if not real:
+            self.assertEqual(len(lines(out)), 2)
+        self.assertEqual(end, 0)
+        #
+        self.assertFalse(greps(out, "a.service"))
+        self.assertTrue(greps(out, "b.service"))
+        self.assertTrue(greps(out, "c.service"))
+        #
+        # .........................................
+        text_file(os_path(root, "/usr/lib/systemctl/zzc.preset"), """
+            # keep it disabled
+            masked zzc.service""")
         #
         cmd = "{systemctl3} default-services {now}"
         out, end = output2(cmd.format(**locals()))
