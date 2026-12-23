@@ -7076,7 +7076,7 @@ def print_begin(argv: List[str], args: List[str]) -> None:
     system = _user_mode and " --user" or " --system"
     init = INIT_MODE and " --init" or 0
     logg.info("EXEC BEGIN %s %s%s(%s)", script, " ".join(args), system, init)
-    if _root and not is_good_root(_root):
+    if _root and _root != os.path.sep and not is_good_root(_root):
         logg.warning("begin: the --root=x should have atleast three levels /tmp/test_123/root")
         logg.warning("begin: but --root=%s ", _root)
 

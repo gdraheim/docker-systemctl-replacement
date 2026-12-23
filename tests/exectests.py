@@ -1473,6 +1473,18 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertEqual(len(lines(out)), 1)
         self.rm_testdir()
         self.coverage()
+    def test_1081_root_slash_is_the_same_as_no_root(self) -> None:
+        """ check that --root=/ is not reported as a bad root directory"""
+        self.begin()
+        systemctl = cover() + _systemctl_py + " --root=/"
+        cmd = "{systemctl} is-active zz-unknown.service"
+        out, err, end = output3(cmd.format(**locals()))
+        logg.info(" %s =>%s \n%s\n%s", cmd, end, err, out)
+        self.assertEqual(end, 3)
+        self.assertEqual(out.strip(), "inactive")
+        self.assertFalse(greps(err, "--root="))
+        self.coverage()
+        self.end()
     def test_1090_check_syntax_errors_are_shown_on_daemon_reload(self) -> None:
         """ check that syntax errors are shown"""
         self.begin()
