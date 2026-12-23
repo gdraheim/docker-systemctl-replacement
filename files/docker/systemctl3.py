@@ -1428,7 +1428,8 @@ class SystemctlUnitFiles:
         ignores_1 = os.environ.get("SYSTEMD_IGNORES1", SYSTEMD_IGNORES1) # "default"
         ignores_2 = os.environ.get("SYSTEMD_IGNORES2", SYSTEMD_IGNORES2) # ""
         ignores_3 = os.environ.get("SYSTEMD_IGNORES3", SYSTEMD_IGNORES3) # ""
-        self._fixed_preset_ignores = [ignores_3, ignores_2, ignores_1, ignores_0 ]
+        self._fixed_preset_ignores_default = [ignores_3, ignores_2, ignores_1, ignores_0 ]
+        self._fixed_preset_ignores = self._fixed_preset_ignores_default[:]
     def os_path(self, path: str) -> str:
         return os_path(self._root, path)
     def user(self) -> str:
@@ -2274,9 +2275,12 @@ class SystemctlUnitFiles:
         if preset and preset.startswith("disable"):
             return "disabled"
         return NIX
+    def fixed_preset_ignores_default(self) -> List[str]:
+        self._fixed_preset_ignores = self._fixed_preset_ignores_default[:]
+        return self.fixed_preset_lines(self._fixed_preset_ignores)
     def fixed_preset_ignores(self, show_all: bool = False, force: bool = False) -> List[str]:
         if show_all:
-            self._fixed_preset_ignores = self._fixed_preset_ignores[ 0 ]
+            self._fixed_preset_ignores = self._fixed_preset_ignores_default[:1]
             if force:
                 self._fixed_preset_ignores = []
         return self.fixed_preset_lines(self._fixed_preset_ignores)
