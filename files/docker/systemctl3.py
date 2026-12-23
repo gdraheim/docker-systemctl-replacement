@@ -2249,7 +2249,7 @@ class SystemctlUnitFiles:
                         self._systemctl_preset_list[name] = preset
             logg.debug("found %s systemctl preset files", len(self._systemctl_preset_list))
         return sorted([name for name in self._systemctl_preset_list if fnmatched(name, *modules)])
-    def get_fixed_preset_of_unit(self, unit: str, igno: Optional[List[str]] = None, show_all: bool = False, force: bool = False) -> Optional[str]:
+    def get_fixed_preset_of_unit(self, unit: str, show_all: bool = False, force: bool = False) -> Optional[str]:
         """ get-fixed-preset [UNIT] check fixed preset status of this unit
         """
         self.load_systemctl_preset_files()
@@ -2260,16 +2260,15 @@ class SystemctlUnitFiles:
             if status:
                 return status
         logg.log(DEBUG_TARGET_LIST, "[%s] fixed-preset not found in a systemctl/*.preset file", unit)
-        if igno is None:
-            igno = self.fixed_preset_ignores(show_all, force)
+        igno = self.fixed_preset_ignores(show_all, force)
         if igno:
             internal = FixedPresetFile(igno)
             status = internal.get_fixed_preset(unit)
             if status:
                 return status
         return None
-    def ignored_unit(self, unit: str, ignore_list: List[str]) -> str:
-        preset = self.get_fixed_preset_of_unit(unit, ignore_list)
+    def ignored_unit(self, unit: str) -> str:
+        preset = self.get_fixed_preset_of_unit(unit)
         if preset and preset.startswith("mask"):
             return "masked"
         if preset and preset.startswith("disable"):
@@ -6316,77 +6315,75 @@ class Systemctl:
         """ get the default services for a target - this will ignore a number of services,
             use '--all' and --force' to get more services.
         """
-        igno = self.unitfiles.fixed_preset_ignores(self._show_all, self._force)
-        logg.debug("ignored services filter for default.target:\n\t%s", igno)
+        self.unitfiles.fixed_preset_ignores(self._show_all, self._force)
         default_target = target or self.get_default_target()
-        enabled = self.enabled_target_services(default_target, sysv, igno)
+        enabled = self.enabled_target_services(default_target, sysv)
+        self.unitfiles.fixed_preset_ignores_default()
         return [unit for unit in enabled if self.is_enabled(unit)]
-    def enabled_target_services(self, target: str, sysv: str = "S", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_services(self, target: str, sysv: str = "S") -> List[str]:
         units: List[str] = []
         if self.unitfiles.user_mode():
             targetlist = self.unitfiles.get_target_list(target)
             logg.debug("check for %s user services : %s", target, targetlist)
             for targets in targetlist:
-                for unit in self.enabled_target_user_local_units(targets, ".target", igno):
+                for unit in self.enabled_target_user_local_units(targets, ".target"):
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.required_target_units(targets, ".socket", igno):
+                for unit in self.required_target_units(targets, ".socket"):
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_user_local_units(targets, ".socket", igno):
+                for unit in self.enabled_target_user_local_units(targets, ".socket"):
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.required_target_units(targets, ".service", igno):
+                for unit in self.required_target_units(targets, ".service"):
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_user_local_units(targets, ".service", igno):
+                for unit in self.enabled_target_user_local_units(targets, ".service"):
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_user_system_units(targets, ".service", igno):
+                for unit in self.enabled_target_user_system_units(targets, ".service"):
                     if unit not in units:
                         units.append(unit)
         else:
             targetlist = self.unitfiles.get_target_list(target)
             logg.debug("check for %s system services: %s", target, targetlist)
             for targets in targetlist:
-                for unit in self.enabled_target_configured_system_units(targets, ".target", igno):
+                for unit in self.enabled_target_configured_system_units(targets, ".target"):
                     logg.log(DEBUG_TARGET_LIST, "%s configured %s [target]", targets, units)
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.required_target_units(targets, ".socket", igno):
+                for unit in self.required_target_units(targets, ".socket"):
                     logg.log(DEBUG_TARGET_LIST, "%s required %s [socket]", targets, units)
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_installed_system_units(targets, ".socket", igno):
+                for unit in self.enabled_target_installed_system_units(targets, ".socket"):
                     logg.log(DEBUG_TARGET_LIST, "%s installed %s [sockert]", targets, units)
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.required_target_units(targets, ".service", igno):
+                for unit in self.required_target_units(targets, ".service"):
                     logg.log(DEBUG_TARGET_LIST, "%s required %s [service]", targets, units)
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_installed_system_units(targets, ".service", igno):
+                for unit in self.enabled_target_installed_system_units(targets, ".service"):
                     logg.log(DEBUG_TARGET_LIST, "%s installed %s [service]", targets, units)
                     if unit not in units:
                         units.append(unit)
             for targets in targetlist:
-                for unit in self.enabled_target_sysv_units(targets, sysv, igno):
+                for unit in self.enabled_target_sysv_units(targets, sysv):
                     logg.log(DEBUG_TARGET_LIST, "%s enabled %s [sysv]", targets, units)
                     if unit not in units:
                         units.append(unit)
         return units
-    def enabled_target_user_local_units(self, target: str, unit_kind: str = ".service", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_user_local_units(self, target: str, unit_kind: str = ".service") -> List[str]:
         units: List[str] = []
         for basefolder in self.unitfiles.user_folders():
             if not basefolder:
@@ -6399,13 +6396,12 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         units.append(unit)
         return units
-    def enabled_target_user_system_units(self, target: str, unit_kind: str = ".service", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_user_system_units(self, target: str, unit_kind: str = ".service") -> List[str]:
         units: List[str] = []
         for basefolder in self.unitfiles.system_folders():
             if not basefolder:
@@ -6418,7 +6414,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         conf = self.unitfiles.load_conf(unit)
@@ -6429,8 +6425,7 @@ class Systemctl:
                         else:
                             units.append(unit)
         return units
-    def enabled_target_installed_system_units(self, target: str, unit_type: str = ".service", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_installed_system_units(self, target: str, unit_type: str = ".service") -> List[str]:
         units: List[str] = []
         for basefolder in self.unitfiles.system_folders():
             if not basefolder:
@@ -6443,13 +6438,12 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
         return units
-    def enabled_target_configured_system_units(self, target: str, unit_type: str = ".service", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_configured_system_units(self, target: str, unit_type: str = ".service") -> List[str]:
         units: List[str] = []
         if TRUE:
             folder = self.default_enablefolder(target)
@@ -6460,13 +6454,12 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
         return units
-    def enabled_target_sysv_units(self, target: str, sysv: str = "S", igno: Optional[List[str]] = None) -> List[str]:
-        igno = igno if igno else []
+    def enabled_target_sysv_units(self, target: str, sysv: str = "S") -> List[str]:
         units: List[str] = []
         folders: List[str] = []
         if target in ["multi-user.target", self.DefaultUnit]:
@@ -6490,15 +6483,15 @@ class Systemctl:
                         # one from the init.d script, so if both exist then the sysv init.d script is ignored.
                         logg.info("sysv ignored as systemd descriptor exists (you need to clean up the system)")
                         continue
-                    if self.unitfiles.ignored_unit(unit, igno):
+                    if self.unitfiles.ignored_unit(unit):
                         continue # ignore
                     units.append(unit)
         return units
-    def required_target_units(self, target: str, unit_type: str, igno: List[str]) -> List[str]:
+    def required_target_units(self, target: str, unit_type: str) -> List[str]:
         units: List[str] = []
         deps = self.unitfiles.get_required_dependencies(target)
         for unit in sorted(deps):
-            if self.unitfiles.ignored_unit(unit, igno):
+            if self.unitfiles.ignored_unit(unit):
                 continue # ignore
             if unit.endswith(unit_type):
                 if unit not in units:
