@@ -151,8 +151,7 @@ masked remote-fs.target
 
 _fixed_default_preset = """
 # centos
-masked netconsole
-masked network
+masked netconsole*
 masked console-setup.*
 # opensuse"
 masked raw
@@ -2279,9 +2278,11 @@ class SystemctlUnitFiles:
         return self.fixed_preset_lines(self._fixed_preset_ignores)
     def fixed_preset_ignores(self, show_all: bool = False, force: bool = False) -> List[str]:
         if show_all:
-            self._fixed_preset_ignores = self._fixed_preset_ignores_default[:1]
+            self._fixed_preset_ignores = self._fixed_preset_ignores_default[-1:]
+            logg.debug("set fixed-preset to system = %s", self._fixed_preset_ignores)
             if force:
                 self._fixed_preset_ignores = []
+                logg.debug("set fixed-preset to empty = %s", self._fixed_preset_ignores)
         return self.fixed_preset_lines(self._fixed_preset_ignores)
     def fixed_preset_lines(self, fixed: List[str]) -> List[str]:
         igno = []

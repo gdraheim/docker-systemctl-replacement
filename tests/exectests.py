@@ -662,6 +662,16 @@ class SystemctlBaseTest(unittest.TestCase):
                 else:
                     logg.info("rm %s", item)
                     os.remove(item)
+            for item in glob(os_path(root, folder + "/*-zz.*")):
+                if os.path.islink(item):
+                    logg.info("rmlink %s", item)
+                    os.unlink(item)
+                elif os.path.isdir(item):
+                    logg.info("rmtree %s", item)
+                    shutil.rmtree(item)
+                else:
+                    logg.info("rm %s", item)
+                    os.remove(item)
             for item in glob(os_path(root, folder + "/test_*")):
                 if os.path.islink(item):
                     logg.info("rmlink %s", item)
@@ -9026,14 +9036,14 @@ class SystemctlBaseTest(unittest.TestCase):
             ExecStart=/bin/sleep 2
             [Install]
             WantedBy=multi-user.target""")
-        text_file(os_path(root, "/etc/systemd/system/mount-disks.service"), """
+        text_file(os_path(root, "/etc/systemd/system/netconsole-zz.service"), """
             [Unit]
             Description=Testing C
             [Service]
             ExecStart=/bin/sleep 2
             [Install]
             WantedBy=multi-user.target""")
-        text_file(os_path(root, "/etc/systemd/system/network.service"), """
+        text_file(os_path(root, "/etc/systemd/system/network-zz.service"), """
             [Unit]
             Description=Testing C
             [Service]
@@ -9057,12 +9067,12 @@ class SystemctlBaseTest(unittest.TestCase):
         logg.info(" %s =>%s\n%s", cmd, end, out)
         self.assertEqual(end, 0)
         #
-        cmd = "{systemctl} --no-legend enable mount-disks.service"
+        cmd = "{systemctl} --no-legend enable netconsole-zz.service"
         out, end = output2(cmd.format(**locals()))
         logg.info(" %s =>%s\n%s", cmd, end, out)
         self.assertEqual(end, 0)
         #
-        cmd = "{systemctl} --no-legend enable network.service"
+        cmd = "{systemctl} --no-legend enable network-zz.service"
         out, end = output2(cmd.format(**locals()))
         logg.info(" %s =>%s\n%s", cmd, end, out)
         self.assertEqual(end, 0)
@@ -9085,6 +9095,7 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertEqual(len(lines(out)), 4)
         self.assertEqual(end, 0)
         #
+        self.rm_zzfiles(root)
         self.rm_testdir()
         self.coverage()
         self.end()
