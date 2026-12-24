@@ -6264,8 +6264,9 @@ class Systemctl:
         """
         results: List[str] = []
         targets = modules or [self.get_default_target()]
-        mapped = { "enabled": "UnitFileState", "active": "ActiveState", "phase": "SubState", "pid": "MainPID"}
-        now = _now or max(1, len([want for want in self._only_property if want in mapped.keys() or want in mapped.values() ])) # pylint: disable=consider-iterating-dictionary
+        # some values are constants from the .service files while others represent runtime data:
+        runtimeprops = { "enabled": "UnitFileState", "active": "ActiveState", "phase": "SubState", "pid": "MainPID"}
+        now = _now or max(1, len([want for want in self._only_property if want in runtimeprops.keys() or want in runtimeprops.values() ])) # pylint: disable=consider-iterating-dictionary
         for target in targets:
             units = self.target_default_services(target)
             logg.debug(" %s # %s", " ".join(units), target)
@@ -6277,19 +6278,19 @@ class Systemctl:
                         try:
                             from subprocess import getoutput
                             show_unit = [ line.strip() for line in getoutput(F"systemctl show {unit}").splitlines() ]
-                            current = dict([tuple(showline.split("=",1)) for showline in show_unit ])
+                            shown = dict([tuple(showline.split("=",1)) for showline in show_unit ])
                         except Exception as e: # pylint: disable=broad-exception-caught
                             logg.info("systemctl show failed: %s", e)
-                            current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                            shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
                     elif now:
-                        current = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
-                    logg.debug("%s state %s", now, dict([(statename, statevalue) for statename, statevalue in current.items() if "State" in statename or "Id" in statename]))
+                        shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                    logg.debug("%s state %s", now, dict([(statename, statevalue) for statename, statevalue in shown.items() if "State" in statename or "Id" in statename]))
                     for prop in self._only_property:
                         val = self.unit_property(unit, prop)
-                        if prop in current:
-                            val = current[prop]
-                        elif prop in mapped and mapped[prop] in current:
-                            val = current[mapped[prop]]
+                        if prop in runtimeprops and prop in shown:
+                            val = shown[prop]
+                        elif prop in runtimeprops and runtimeprops[prop] in shown:
+                            val = shown[runtimeprops[prop]]
                         line = line + "\t" + val
                     results.append(line)
         return results

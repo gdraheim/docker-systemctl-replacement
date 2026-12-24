@@ -8940,7 +8940,7 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertEqual(len(lines(out)), 1)
         self.assertEqual(end, 0)
         #
-        self.assertEqual(out.strip(), os_path(root, "/etc/systemd/system/zzc.service"))
+        self.assertEqual(out.strip(), "zzc.service\t"+os_path(root, "/etc/systemd/system/zzc.service"))
         #
         cmd = "{systemctl} default-services -p name -p ExecStart -p Description"
         out, end = output2(cmd.format(**locals()))
@@ -8948,7 +8948,7 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertEqual(len(lines(out)), 1)
         self.assertEqual(end, 0)
         #
-        self.assertEqual(out, "zzc.service\t'/bin/sleep 2'\t'Testing C'\n")
+        self.assertEqual(out, "zzc.service\tzzc.service\t'/bin/sleep 2'\t'Testing C'\n")
         self.rm_testdir()
         self.coverage()
         self.end()
