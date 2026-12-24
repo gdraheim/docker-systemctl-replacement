@@ -410,12 +410,18 @@ def unit_name_unescape(text: str) -> str:
     esc = text.replace("-", "/")
     return re.sub("\\\\x(..)", lambda m: "%c" % chr(int(m.group(1), 16)), esc)
 
-def is_good_root(root: Optional[str]) -> bool:
+def has_dir(root: Optional[str]) -> bool:
     if not root:
+        return False
+    if not root.strip(os.path.sep):
+        return False
+    return True
+def is_good_root(root: Optional[str]) -> bool:
+    if not has_dir(root):
         return True
     return root.strip(os.path.sep).count(os.path.sep) > 1
 def os_path(root: Optional[str], path: str) -> str:
-    if not root:
+    if not has_dir(root):
         return path
     if not path:
         return path
@@ -453,7 +459,7 @@ def get_runtime_dir() -> str:
     return "/tmp/run-"+user
 def get_RUN(root: bool = False) -> str:
     tmp_var = get_TMP(root)
-    if _root:
+    if has_dir(_root):
         tmp_var = _root
     if root:
         for p in ("/run", "/var/run", "{tmp_var}/run"):
@@ -971,7 +977,7 @@ class SystemctlConf:
         self.module = module
         self.nonloaded_path = ""
         self.drop_in_files = {}
-        self._root = _root
+        self._root = _root if has_dir(_root) else NIX
         self._user_mode = _user_mode
     def root_mode(self) -> bool:
         return not self._user_mode
@@ -1406,7 +1412,7 @@ class SystemctlUnitFiles:
     _systemctl_preset_list: Optional[Dict[str, PresetFile]]
     _systemctl_ignores = []
     def __init__(self, root: str = NIX) -> None:
-        self._root = root or _root
+        self._root = root if has_dir(root) else _root if has_dir(_root) else NIX
         self._user_mode = _user_mode
         self._user_getlogin = os_getlogin()
         self._extra_vars = _extra_vars
@@ -1647,6 +1653,10 @@ class SystemctlUnitFiles:
                 conf.module = module
             return conf
         return None
+    def is_masked_path(self, path: str) -> Optional[str]:
+        if os.path.islink(path) and os.readlink(path).startswith("/dev/"):
+            return os.readlink(path)
+        return None
     def load_unit_conf(self, module: Optional[str]) -> Optional[SystemctlConf]: # -> conf?
         """ read the unit file with a UnitConfParser (systemd) """
         path = self.get_unit_file(module)
@@ -1654,9 +1664,7 @@ class SystemctlUnitFiles:
             return None
         if path in self._loaded_unit_conf:
             return self._loaded_unit_conf[path]
-        masked = None
-        if os.path.islink(path) and os.readlink(path).startswith("/dev"):
-            masked = os.readlink(path)
+        masked = self.is_masked_path(path)
         drop_in_files: Dict[str, str] = {}
         data = UnitConfParser()
         if not masked:
@@ -2273,6 +2281,9 @@ class SystemctlUnitFiles:
         if preset and preset.startswith("disable"):
             return "disabled"
         return NIX
+    def masked_unit(self, unit: str) -> str:
+        conf = self.get_conf(unit)
+        return conf.masked
     def fixed_preset_ignores_default(self) -> List[str]:
         self._fixed_preset_ignores = self._fixed_preset_ignores_default[:]
         return self.fixed_preset_lines(self._fixed_preset_ignores)
@@ -3057,7 +3068,7 @@ class Systemctl:
     DefaultUnit: str
     DefaultTarget: str
     def __init__(self, root: Optional[str] = None) -> None:
-        self._root = root or _root
+        self._root = root if has_dir(root) else _root if has_dir(_root) else NIX
         self.error = NOT_A_PROBLEM # program exitcode or process returncode
         self.DefaultUnit = os.environ.get("SYSTEMD_DEFAULT_UNIT", SYSTEMD_DEFAULT_UNIT)
         self.DefaultTarget = os.environ.get("SYSTEMD_DEFAULT_TARGET", SYSTEMD_DEFAULT_TARGET)
@@ -6399,7 +6410,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit):
+                    if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         units.append(unit)
@@ -6417,7 +6428,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit):
+                    if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_kind):
                         conf = self.unitfiles.load_conf(unit)
@@ -6441,7 +6452,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit):
+                    if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
@@ -6457,7 +6468,7 @@ class Systemctl:
                     path = os.path.join(folder, unit)
                     if os.path.isdir(path):
                         continue
-                    if self.unitfiles.ignored_unit(unit):
+                    if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                         continue # ignore
                     if unit.endswith(unit_type):
                         units.append(unit)
@@ -6486,7 +6497,7 @@ class Systemctl:
                         # one from the init.d script, so if both exist then the sysv init.d script is ignored.
                         logg.info("sysv ignored as systemd descriptor exists (you need to clean up the system)")
                         continue
-                    if self.unitfiles.ignored_unit(unit):
+                    if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                         continue # ignore
                     units.append(unit)
         return units
@@ -6495,7 +6506,7 @@ class Systemctl:
         deps = self.unitfiles.get_required_dependencies(target)
         logg.fatal("dependencies [%s] = %s", target, deps)
         for unit in sorted(deps):
-            if self.unitfiles.ignored_unit(unit):
+            if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                 continue # ignore
             if unit.endswith(unit_type):
                 if unit not in units:
@@ -7411,6 +7422,8 @@ def main() -> int:
                   help="change journal output mode [short, ..., cat] (ignored)")
     _o.add_option("--plain", action="store_true",
                   help="Print unit dependencies as a list instead of a tree (ignored)")
+    _o.add_option("--marked", action="store_true", default=False,
+                  help="Restart/reload previously marked units finished (ignored)")
     _o.add_option("--no-pager", action="store_true", default=_no_pager,
                   help="Do not pipe output into pager (mostly ignored)")
     _o.add_option("--no-warn", action="store_true",

@@ -12531,6 +12531,11 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "{docker} cp {systemctl_py} {testname}:/usr/bin/systemctl"
         sh____(cmd.format(**locals()))
+        # it seems that some distros do not use a socket-based activation here
+        cmd = "{docker} exec {testname} systemctl cat syslog.socket -vvv"
+        out = output(cmd.format(**locals()))
+        if "Id=" not in out:
+            self.skipTest("rsyslog package does not provide a syslog.socket")
         # ?# cmd = "{docker} exec {testname} systemctl enable syslog.socket"
         # ?# sh____(cmd.format(**locals()))
         #
@@ -12538,7 +12543,7 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "{docker} exec {testname} systemctl is-active syslog.socket -vvv"
         sx____(cmd.format(**locals()))
-        # -> it does currently return "inactive" but same for "syslog.service"
+        # -> syslog.socket does currently return "inactive" but same for "syslog.service"
         #
         cmd = "{docker} exec {testname} systemctl stop syslog.socket -vvv"
         sh____(cmd.format(**locals()))
