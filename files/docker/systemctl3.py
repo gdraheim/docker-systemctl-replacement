@@ -1082,10 +1082,10 @@ class FixedPresetFile(PresetFile):
             if m:
                 status, pattern = m.group(1), m.group(2)
                 if fnmatch.fnmatchcase(unit, pattern):
-                    logg.debug("%s %s => %s %s", status, pattern, unit, strQ(self.filename()))
                     return status
                 if fnmatch.fnmatchcase(unit+".service", pattern):
-                    logg.debug("%s %s => %s %s", status, pattern, unit, strQ(self.filename()))
+                    return status
+                if fnmatch.fnmatchcase(unit, pattern+".service"):
                     return status
         return None
 
@@ -2265,6 +2265,7 @@ class SystemctlUnitFiles:
             preset = self._systemctl_preset_list[filename]
             status = preset.get_fixed_preset(unit)
             if status:
+                logg.debug("fixed-preset[%s] -> %s", unit, status)
                 return status
         logg.log(DEBUG_TARGET_LIST, "[%s] fixed-preset not found in a systemctl/*.preset file", unit)
         igno = self.fixed_preset_ignores(show_all, force)
@@ -2272,7 +2273,9 @@ class SystemctlUnitFiles:
             internal = FixedPresetFile(igno)
             status = internal.get_fixed_preset(unit)
             if status:
+                logg.debug("fixed-preset[%s] => %s", unit, status)
                 return status
+        logg.debug("fixed-preset[%s] >> None", unit)
         return None
     def ignored_unit(self, unit: str) -> str:
         preset = self.get_fixed_preset_of_unit(unit)
@@ -6395,7 +6398,6 @@ class Systemctl:
                     logg.log(DEBUG_TARGET_LIST, "%s enabled %s [sysv]", targets, units)
                     if unit not in units:
                         units.append(unit)
-        logg.fatal("required [%s] = %s", target, units)
         return units
     def enabled_target_user_local_units(self, target: str, unit_kind: str = ".service") -> List[str]:
         units: List[str] = []
@@ -6504,7 +6506,6 @@ class Systemctl:
     def required_target_units(self, target: str, unit_type: str) -> List[str]:
         units: List[str] = []
         deps = self.unitfiles.get_required_dependencies(target)
-        logg.fatal("dependencies [%s] = %s", target, deps)
         for unit in sorted(deps):
             if self.unitfiles.ignored_unit(unit) or self.unitfiles.masked_unit(unit):
                 continue # ignore
