@@ -6321,7 +6321,7 @@ class Systemctl:
         default_target = target or self.get_default_target()
         enabled = self.enabled_target_services(default_target, sysv)
         self.unitfiles.fixed_preset_ignores_default()
-        return [unit for unit in enabled if self.is_enabled(unit)]
+        return enabled
     def enabled_target_services(self, target: str, sysv: str = "S") -> List[str]:
         units: List[str] = []
         if self.unitfiles.user_mode():
@@ -6384,6 +6384,7 @@ class Systemctl:
                     logg.log(DEBUG_TARGET_LIST, "%s enabled %s [sysv]", targets, units)
                     if unit not in units:
                         units.append(unit)
+        logg.fatal("required [%s] = %s", target, units)
         return units
     def enabled_target_user_local_units(self, target: str, unit_kind: str = ".service") -> List[str]:
         units: List[str] = []
@@ -6492,6 +6493,7 @@ class Systemctl:
     def required_target_units(self, target: str, unit_type: str) -> List[str]:
         units: List[str] = []
         deps = self.unitfiles.get_required_dependencies(target)
+        logg.fatal("dependencies [%s] = %s", target, deps)
         for unit in sorted(deps):
             if self.unitfiles.ignored_unit(unit):
                 continue # ignore
