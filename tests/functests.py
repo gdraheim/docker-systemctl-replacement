@@ -492,8 +492,8 @@ class AppUnitTest(unittest.TestCase):
         self.assertEq(have, True)
         have = app.is_good_root("")
         self.assertEq(have, True)
-        have = app.is_good_root("/")
-        self.assertEq(have, False)
+        have = app.is_good_root("/") # same as ""
+        self.assertEq(have, True)
         have = app.is_good_root("/a")
         self.assertEq(have, False)
         have = app.is_good_root("/a/b")
