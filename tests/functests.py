@@ -718,6 +718,32 @@ class AppUnitTest(unittest.TestCase):
         have = app.pid_zombie(os.getpid())
         logg.info("have %s", have)
         self.assertFalse(have)
+    def test_0261(self) -> None:
+        old1 = app.DEBUG_KILLALL
+        app.DEBUG_KILLALL = logging.WARNING
+        have = app.pid_exists(None)
+        logg.info("have %s", have)
+        self.assertFalse(have)
+        have = app.pid_exists(-1)
+        logg.info("have %s", have)
+        self.assertFalse(have)
+        try:
+            have = app.pid_exists(0)
+            logg.info("have %s", have)
+        except ValueError:
+            have = None
+        self.assertIs(have, None)
+        if os.getuid():
+            have = app.pid_exists(1)
+            logg.info("have %s", have)
+            self.assertTrue(have) # operation not permitted
+            have = app.pid_exists(1000 * 1000 * 1000)
+            logg.info("have %s", have)
+            self.assertFalse(have) # no such process
+        have = app.pid_exists(os.getpid())
+        logg.info("have %s", have)            
+        self.assertTrue(have) # sure enough
+        app.DEBUG_KILLALL = old1
     def test_0270(self) -> None:
         tmp = self.testdir()
         svc1 = "test1.txt"

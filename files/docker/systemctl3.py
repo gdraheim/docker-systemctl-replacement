@@ -635,6 +635,7 @@ def shutil_truncate(filename: str) -> None:
 def pid_exists(pid: int) -> bool:
     """Check whether pid exists in the current process table."""
     if pid is None: # pragma: no cover (is never null)
+        logg.log(DEBUG_KILLALL, "pid is none")
         return False
     return _pid_exists(int(pid))
 def _pid_exists(pid: int) -> bool:
@@ -652,16 +653,13 @@ def _pid_exists(pid: int) -> bool:
     try:
         os.kill(pid, 0)
     except OSError as err:
-        if err.errno == errno.ESRCH:
-            # ESRCH == No such process
-            return False
-        elif err.errno == errno.EPERM:
+        if err.errno == errno.EPERM:
             # EPERM clearly means there's a process to deny access to
             return True
         else:
-            # According to "man 2 kill" possible error values are
-            # (EINVAL, EPERM, ESRCH)
-            raise
+            # "man 2 kill" names possible errno as (EINVAL, EPERM, ESRCH)
+            # ESRCH == No such process (can be expected)
+            return False
     else:
         return True
 def pid_zombie(pid: int) -> bool:
