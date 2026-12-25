@@ -73,6 +73,7 @@ todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
 9.4/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=almalinux:9.4
 9.3/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=almalinux:9.3
 9.1/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=almalinux:9.1
+8.5/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.5.2111
 8.1/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.1.1911
 8.0/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.0.1905
 7.7/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:7.7.1908
@@ -90,6 +91,7 @@ todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
 20.04/st_%: ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:20.04       $(WITH2)
 18.04/st_%: ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:18.04       $(WITH2)
 16.04/st_%: ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:16.04       $(WITH2)
+8.5/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.5.2111    $(WITH2)
 8.1/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.1.1911    $(WITH2)
 8.0/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.0.1905    $(WITH2)
 7.7/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:7.7.1908    $(WITH2)
@@ -225,18 +227,20 @@ check: functests exectests check2025
 
 nightrun: checkall
 	$(MAKE) checks
-checkall: checkall2019
+checkall: checkall2024
 checkall2: checkall2024.2
+checkall3: checkall2024.3
 checkall2024:
-	$(MAKE) -j1 tests checkall2023.3 checkall2023.2
+	$(MAKE) -j1 tests checkall2024.3 checkall2024.2
 checkall2024.3:
 	$(MAKE) -j1 9.3/tests   8.5/tests   7.9/tests
 	$(MAKE) -j1 24.04/tests 22.04/test2 18.04/tests
-	$(MAKE) -j1 15.6/tests  15.5/tests  15.4/tests  15.2/tests
+	$(MAKE) -j1 15.6/tests  15.5/tests  15.4/tests
 checkall2024.2:
-	: $(MAKE) -j1             8.5/test2   7.9/test2
+	$(MAKE) -j1             8.5/test2   7.9/test2
 	$(MAKE) -j1             22.04/test2 18.04/test2
-	$(MAKE) -j1 15.6/test2  15.5/test2  15.4/test2  15.2/test2
+	$(MAKE) -j1             15.2/test2
+
 checkall2023:
 	$(MAKE) -j1 tests checkall2023.3 checkall2023.2
 checkall2023.3:
@@ -247,6 +251,7 @@ checkall2023.2:
 	$(MAKE) -j1           8.5/test2 7.9/test2
 	$(MAKE) -j1 22.04/test2 20.04/test2 18.04/test2
 	$(MAKE) -j1 15.5/test2 15.4/test2 15.2/test2
+
 checkall2019:
 	$(MAKE) -j1 tests checkall2019.3 checkall2019.2
 checkall2019.3:
