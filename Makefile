@@ -56,6 +56,7 @@ BUILD = $(PYTHON3) $(BUILD_PY) -C tests $(BUILD_OPTIONS)
 WITH2 = --python=/usr/bin/python2 --with=tmp/systemctl.py
 WITH3 = --python=/usr/bin/python3 --with=files/docker/systemctl3.py
 todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
+16.1/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse/leap:16.1
 15.6/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse/leap:15.6
 15.5/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse/leap:15.5
 15.4/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse/leap:15.4
@@ -64,6 +65,7 @@ todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
 15.0/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse/leap:15.0
 42.3/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse:42.3
 42.2/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=opensuse:42.2
+26.04/test_%:            ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:26.04
 24.04/test_%:            ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:24.04
 22.04/test_%:            ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:22.04
 20.04/test_%:            ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=ubuntu:20.04
@@ -76,6 +78,7 @@ todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
 8.5/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.5.2111
 8.1/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.1.1911
 8.0/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:8.0.1905
+7.9/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:7.9.2009
 7.7/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:7.7.1908
 7.6/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:7.6.1810
 7.5/test_%:              ; $(DOCKTEST)   "$(notdir $@)" $(VV) $(FORCE) --image=centos:7.5.1804
@@ -94,6 +97,7 @@ todo/test_%:             ; $(DOCKTEST)   "$(notdir $@)" $(VV) --todo
 8.5/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.5.2111    $(WITH2)
 8.1/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.1.1911    $(WITH2)
 8.0/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:8.0.1905    $(WITH2)
+7.9/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:7.9.2009    $(WITH2)
 7.7/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:7.7.1908    $(WITH2)
 7.6/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:7.6.1810    $(WITH2)
 7.5/st_%:   ; $(MAKE) 2 && $(DOCKTEST) "te$(notdir $@)" $(VV) $(FORCE) --image=centos:7.5.1804    $(WITH2)
@@ -169,6 +173,7 @@ docktestlist2 = st_[567]
 func functests: ; $(MAKE) "test_0*"
 exec exectests: ; $(MAKE) test_1* test_2* test_3* test_4*
 dock docktests: ; $(MAKE) test_5* test_6* test_7*
+16.1/tests:  ; $(MAKE) "15.6/$(docktestlist)"
 15.6/tests:  ; $(MAKE) "15.6/$(docktestlist)"
 15.5/tests:  ; $(MAKE) "15.5/$(docktestlist)"
 15.4/tests:  ; $(MAKE) "15.4/$(docktestlist)"
@@ -177,6 +182,8 @@ dock docktests: ; $(MAKE) test_5* test_6* test_7*
 15.0/tests:  ; $(MAKE) "15.0/$(docktestlist)"
 42.3/tests:  ; $(MAKE) "42.3/$(docktestlist)"
 42.2/tests:  ; $(MAKE) "42.2/$(docktestlist)"
+26.04/tests: ; $(MAKE) "26.04/$(docktestlist)"
+24.04/tests: ; $(MAKE) "24.04/$(docktestlist)"
 22.04/tests: ; $(MAKE) "22.04/$(docktestlist)"
 20.04/tests: ; $(MAKE) "20.04/$(docktestlist)"
 19.10/tests: ; $(MAKE) "19.10/$(docktestlist)"
@@ -227,9 +234,20 @@ check: functests exectests check2025
 
 nightrun: checkall
 	$(MAKE) checks
-checkall: checkall2024
-checkall2: checkall2024.2
-checkall3: checkall2024.3
+checkall: checkall2025
+checkall2: checkall2025.2
+checkall3: checkall2025.3
+
+checkall2025:
+	$(MAKE) -j1 tests checkall2025.3 checkall2025.2
+checkall2025.3:
+	$(MAKE) -j1 9.3/tests
+	$(MAKE) -j1 24.04/tests 22.04/test2 18.04/tests
+	$(MAKE) -j1 15.6/tests  15.5/tests  15.4/tests
+checkall2025.2:
+	$(MAKE) -j1             22.04/test2 18.04/test2
+	$(MAKE) -j1             15.2/test2
+
 checkall2024:
 	$(MAKE) -j1 tests checkall2024.3 checkall2024.2
 checkall2024.3:
