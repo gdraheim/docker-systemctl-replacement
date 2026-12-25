@@ -685,8 +685,7 @@ def _pid_zombie(pid: int) -> bool:
                     return "Z" in line
     except IOError as e:
         if e.errno != errno.ENOENT:
-            logg.error("%s (%s) >> %s", check, e.errno, e)
-        return False
+            logg.error("%s (%s) >> %s", check, e.errno, e)  # pragma: no cover
     return False
 
 def get_unit_type(module: str) -> Optional[str]:

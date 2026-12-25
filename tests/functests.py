@@ -737,7 +737,12 @@ class AppUnitTest(unittest.TestCase):
             have = app.pid_exists(1)
             logg.info("have %s", have)
             self.assertTrue(have) # operation not permitted
-            have = app.pid_exists(1000 * 1000 * 1000)
+            maxpid = int(open('/proc/sys/kernel/pid_max').read())
+            logg.info("maxpid %s", maxpid)
+            have = app.pid_exists(maxpid)
+            logg.info("have %s", have)
+            self.assertFalse(have) # no such process
+            have = app.pid_exists(maxpid+1)
             logg.info("have %s", have)
             self.assertFalse(have) # no such process
         have = app.pid_exists(os.getpid())
