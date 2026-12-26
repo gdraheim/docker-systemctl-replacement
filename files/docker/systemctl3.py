@@ -78,6 +78,7 @@ _preset_mode: str = "all"
 _quiet: bool = False
 _root: str = NIX
 _show_all: int = 0
+_show_value: bool = False
 _user_mode: bool = False
 _only_what: List[str] = []
 _only_type: List[str] = []
@@ -3053,6 +3054,7 @@ class Systemctl:
     _quiet: bool
     _root: str
     _show_all: int
+    _show_value: bool
     _unit_property: Optional[str]
     _unit_state: Optional[str]
     _unit_type: Optional[str]
@@ -3086,6 +3088,7 @@ class Systemctl:
         self._preset_mode = _preset_mode
         self._quiet = _quiet
         self._show_all = _show_all
+        self._show_value = _show_value
         self._only_what = commalist(_only_what) or [""]
         self._only_property = commalist(_only_property)
         self._only_state = commalist(_only_state)
@@ -6179,7 +6182,8 @@ class Systemctl:
            shown. If a unit name is specified, properties of the unit is
            shown. By default, empty properties are suppressed. Use --all to
            show those too. To select specific properties to show, use
-           --property=. This command is intended to be used whenever
+           --property=. Use --value to show only the values without
+           the "NAME=" of the properties. This command is intended to be used whenever
            computer-parsable output is required. Use status if you are looking
            for formatted human-readable output.
            /
@@ -6213,7 +6217,10 @@ class Systemctl:
                 else:
                     if not value and not self._show_all:
                         continue
-                result += ["%s=%s" % (var, value)]
+                if self._show_value:
+                    result += [value]
+                else:
+                    result += ["%s=%s" % (var, value)]
         return result
     def show_unit_items(self, unit: str) -> Iterable[Tuple[str, str]]:
         """ __show_unit_items [UNIT] -- show properties of a unit.
@@ -7355,7 +7362,7 @@ def runcommand(command: str, *modules: str) -> int:
 def main() -> int:
     # pylint: disable=global-statement
     global _extra_vars, _force, _full, _log_lines, _no_pager, _no_reload, _no_legend, _no_ask_password
-    global _now, _preset_mode, _quiet, _root, _show_all, _only_state, _only_type, _only_property, _only_what
+    global _now, _preset_mode, _quiet, _root, _show_all, _show_value, _only_state, _only_type, _only_property, _only_what
     global DefaultMaximumTimeout, INIT_MODE, EXIT_MODE, _user_mode, FORCE_IPV4, FORCE_IPV6
     import optparse # pylint: disable=deprecated-module # not anymore
     _o = optparse.OptionParser("%prog [options] command [name...]", description=__doc__.strip(),
@@ -7374,8 +7381,12 @@ def main() -> int:
                   help="List units of a particual type")
     _o.add_option("--state", metavar="STATE", action="append", dest="only_state", default=_only_state,
                   help="List units with particular LOAD or SUB or ACTIVE state")
+    _o.add_option("--failed", action="append_const", const="failed", dest="only_state",
+                  help="Same as --state=failed")
     _o.add_option("-p", "--property", metavar="NAME", action="append", dest="only_property", default=_only_property,
                   help="Show only properties by this name")
+    _o.add_option("--value", action="store_true", dest="show_value", default=_show_value,
+                  help="When showing properties, only print the value")
     _o.add_option("--what", metavar="TYPE", action="append", dest="only_what", default=_only_what,
                   help="Defines the service directories to be cleaned (configuration, state, cache, logs, runtime)")
     _o.add_option("-a", "--all", action="count", dest="show_all", default=_show_all,
@@ -7464,6 +7475,7 @@ def main() -> int:
     _quiet = opt.quiet
     _root = opt.root
     _show_all = int(opt.show_all)
+    _show_value = opt.show_value
     _only_state = opt.only_state
     _only_type = opt.only_type
     _only_property = opt.only_property

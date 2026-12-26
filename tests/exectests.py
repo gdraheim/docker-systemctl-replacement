@@ -5464,6 +5464,42 @@ class SystemctlBaseTest(unittest.TestCase):
         #
         self.rm_testdir()
         self.coverage()
+    def test_2012_list_units_failed(self) -> None:
+        """ check that '--failed' is the same as 'list-units --state=failed' """
+        testname = self.testname()
+        testdir = self.testdir()
+        root = self.root(testdir)
+        systemctl = cover() + _systemctl_py + " --root=" + root
+        text_file(os_path(root, "/etc/systemd/system/zza.service"), """
+            [Unit]
+            Description=Testing A
+            [Service]
+            ExecStart=/bin/true""")
+        text_file(os_path(root, "/etc/systemd/system/zzb.service"), """
+            [Unit]
+            Description=Testing B
+            [Service]
+            ExecStart=/bin/false""")
+        cmd = "{systemctl} --no-legend --failed"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(lines(out), [])
+        cmd = "{systemctl} show zzb.service -p StatusFilePath"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        text_file(out.strip().split("=", 1)[1], """
+            ActiveState=failed
+            SubState=failed""")
+        for option in ["--failed", "list-units --failed", "list-units --state=failed"]:
+            cmd = "{systemctl} --no-legend {option}"
+            out, end = output2(cmd.format(**locals()))
+            logg.info(" %s =>%s\n%s", cmd, end, out)
+            self.assertEqual(end, 0)
+            self.assertTrue(greps(out, r"zzb.service\s+loaded failed failed\s+.*Testing B"))
+            self.assertEqual(len(lines(out)), 1)
+        self.rm_testdir()
+        self.coverage()
     def test_2014_list_unit_files_locations_user_extra(self) -> None:
         """ check that unit files can be found for 'list-unit-files'
             in different standard locations on disk for --user mode
@@ -6804,6 +6840,42 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertEqual(len(rep), 2)
         self.assertIn("TimeoutStartUSec=29s", rep)
         self.assertIn("TimeoutStopUSec=1min", rep)
+        self.rm_testdir()
+        self.rm_zzfiles(root)
+        self.coverage()
+        ##
+    def test_2615_show_unit_property_value(self, real: bool = False) -> None:
+        """ check that 'show --value' prints the values without the names """
+        testname = self.testname()
+        testdir = self.testdir()
+        root = self.root(testdir, real)
+        systemctl = cover() + _systemctl_py + " --root=" + root
+        if real: systemctl = "/usr/bin/systemctl"
+        text_file(os_path(root, "/etc/systemd/system/zza.service"), """
+            [Unit]
+            Description=Testing A=1
+            [Service]
+            TimeoutStartSec=29
+            TimeoutStopSec=60
+            """)
+        cmd = "{systemctl} daemon-reload"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        cmd = "{systemctl} show --value -p ActiveState zza.service"
+        out, err, end = output3(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s\n%s", cmd, end, err, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(lines(out), ["inactive"])
+        cmd = "{systemctl} show --value -p Description zza.service"
+        out, err, end = output3(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s\n%s", cmd, end, err, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(lines(out), ["Testing A=1"])
+        cmd = "{systemctl} show --value -p TimeoutStartUSec -p TimeoutStopUSec zza.service"
+        out, err, end = output3(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s\n%s", cmd, end, err, out)
+        self.assertEqual(end, 0)
+        self.assertEqual(sorted(lines(out)), ["1min", "29s"])
         self.rm_testdir()
         self.rm_zzfiles(root)
         self.coverage()
