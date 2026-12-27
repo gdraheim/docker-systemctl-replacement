@@ -435,23 +435,25 @@ fix-metadata-version:
 
 ####### autopep8
 AUTOPEP8=autopep8
-AUTOPEP8_WITH=
+AUTOPEP8_OPTIONS = --max-line-length 188 --ignore E301,E302,E305,E306,E701,E401,E225,E226,E251,E261
+AUTOPEP8_WITH= -vvv
 PYLINT = pylint
 PYLINT_OPTIONS =
+PYLINT_WITH =
 
 autopep8: ; $${PKG:-zypper} install -y python3-autopep8
 %.py.pep8: %.py
-	$(AUTOPEP8) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
-	git --no-pager diff ${@:.pep8=}
+	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
+	: git --no-pager diff ${@:.pep8=}
 %.pyi.pep8: %.pyi
-	$(AUTOPEP8) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
-	git --no-pager diff ${@:.pep8=}
+	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
+	: git --no-pager diff ${@:.pep8=}
 %.py.style: %.py
-	$(AUTOPEP8) $(AUTOPEP8_WITH) ${@:.style=} --diff
+	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.style=} --diff
 %.pyi.style: %.pyi
-	$(AUTOPEP8) $(AUTOPEP8_WITH) ${@:.style=} --diff
+	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.style=} --diff
 %.py.lint:
-	$(PYLINT) $(PYLINT_OPTIONS) $(@:.lint=)
+	$(PYLINT) $(PYLINT_OPTIONS) $(PYLINT_WITH) $(@:.lint=)
 
 lint:
 	$(MAKE) files/docker/systemctl3.py.lint
