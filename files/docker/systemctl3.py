@@ -417,11 +417,11 @@ def has_dir(root: Optional[str]) -> bool:
         return False
     return True
 def is_good_root(root: Optional[str]) -> bool:
-    if not has_dir(root):
+    if not root or not has_dir(root):
         return True
     return root.strip(os.path.sep).count(os.path.sep) > 1
 def os_path(root: Optional[str], path: str) -> str:
-    if not has_dir(root):
+    if not root or not has_dir(root):
         return path
     if not path:
         return path
@@ -839,63 +839,65 @@ class SystemctlConfigParser(SystemctlConfData):
     # def __init__(self, defaults=None, dict_type=None, allow_no_value=False):
     #   SystemctlConfData.__init__(self, defaults, dict_type, allow_no_value)
     def read(self, filename: str) -> 'SystemctlConfigParser': # FIXME: Self in python3.11
-        return self.read_unit_file(filename)
-    def read_unit_file(self, filename: str) -> 'SystemctlConfigParser': # FIXME: Self in python3.11
+        self.read_unit_file(filename)
+        return self
+    def read_unit_file(self, filename: str) -> None:
+        if os.path.isfile(filename):
+            self._files.append(filename)
+        with open(filename) as f:
+            self.read_unit_data(f)
+    def read_unit_data(self, lines: Iterable[str]) -> None:
         initscript = False
         initinfo = False
         section = "GLOBAL"
         nextline = False
         name, text = "", ""
-        if os.path.isfile(filename):
-            self._files.append(filename)
-        with open(filename) as f:
-            for orig_line in f:
-                if nextline:
-                    text += orig_line
-                    if text.rstrip().endswith("\\") or text.rstrip().endswith("\\\n"):
-                        text = text.rstrip() + "\n"
-                    else:
-                        self.set(section, name, text)
-                        nextline = False
-                    continue
-                line = orig_line.strip()
-                if not line:
-                    continue
-                if line.startswith("#"):
-                    continue
-                if line.startswith(";"):
-                    continue
-                if line.startswith(".include"):
-                    logg.error("the '.include' syntax is deprecated. Use x.service.d/ drop-in files!")
-                    includefile = re.sub(r'^\.include[ ]*', '', line).rstrip()
-                    if not os.path.isabs(includefile):
-                        includefile = os.path.join(os.path.dirname(filename), includefile)
-                    else:
-                        includefile = os_path(_root, includefile)
-                    if not os.path.isfile(includefile):
-                        raise FileNotFoundError(2, "tried to include file that doesn't exist", includefile)
-                    self.read_unit_file(includefile)
-                    continue
-                if line.startswith("["):
-                    x = line.find("]")
-                    if x > 0:
-                        section = line[1:x]
-                        self.add_section(section)
-                    continue
-                m = re.match(r"(\w+) *=(.*)", line)
-                if not m:
-                    logg.warning("bad ini line: %s", line)
-                    raise ValueError("bad ini line")
-                name, text = m.group(1), m.group(2).strip()
-                if text.endswith("\\") or text.endswith("\\\n"):
-                    nextline = True
-                    text = text + "\n"
-                else:
-                    # hint: an empty line shall reset the value-list
-                    self.set(section, name, text and text or None)
+        for orig_line in lines:
             if nextline:
-                self.set(section, name, text)
-        return self
+                text += orig_line
+                if text.rstrip().endswith("\\") or text.rstrip().endswith("\\\n"):
+                    text = text.rstrip() + "\n"
+                else:
+                    self.set(section, name, text)
+                    nextline = False
+                continue
+            line = orig_line.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                continue
+            if line.startswith(";"):
+                continue
+            if line.startswith(".include"):
+                logg.error("the '.include' syntax is deprecated. Use x.service.d/ drop-in files!")
+                includefile = re.sub(r'^\.include[ ]*', '', line).rstrip()
+                if not os.path.isabs(includefile):
+                    includefile = os.path.join(os.path.dirname(filename), includefile)
+                else:
+                    includefile = os_path(_root, includefile)
+                if not os.path.isfile(includefile):
+                    raise FileNotFoundError(2, "tried to include file that doesn't exist", includefile)
+                self.read_unit_file(includefile)
+                continue
+            if line.startswith("["):
+                x = line.find("]")
+                if x > 0:
+                    section = line[1:x]
+                    self.add_section(section)
+                continue
+            m = re.match(r"(\w+) *=(.*)", line)
+            if not m:
+                logg.warning("bad ini line: %s", line)
+                raise ValueError("bad ini line")
+            name, text = m.group(1), m.group(2).strip()
+            if text.endswith("\\") or text.endswith("\\\n"):
+                nextline = True
+                text = text + "\n"
+            else:
+                # hint: an empty line shall reset the value-list
+                self.set(section, name, text and text or None)
+        if nextline:
+            self.set(section, name, text)
     def read_sysv_file(self, filename: str) -> 'SystemctlConfigParser':
         """ an LSB header is scanned and converted to (almost)
             equivalent settings of a SystemD ini-style input """
