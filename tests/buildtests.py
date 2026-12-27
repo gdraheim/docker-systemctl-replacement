@@ -1,4 +1,4 @@
-    #! /usr/bin/env python3
+#! /usr/bin/env python3
 # pylint: disable=line-too-long,too-many-lines,too-many-statements,too-many-locals,too-many-public-methods,too-many-return-statements
 # pylint: disable=multiple-statements,unspecified-encoding,import-outside-toplevel,deprecated-module,invalid-name,bare-except
 # pylint: disable=unused-argument,unused-variable,possibly-unused-variable,missing-function-docstring,missing-class-docstring,consider-using-f-string,logging-format-interpolation
@@ -76,19 +76,19 @@ def decodes_(text: Union[str, bytes]) -> str:
         except:
             return text.decode("latin-1")
     return text
-def sh____(cmd: Union[str, List[str]], shell: bool=True) -> int:
+def sh____(cmd: Union[str, List[str]], shell: bool = True) -> int:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
     return subprocess.check_call(cmd, shell=shell)
-def sx____(cmd: Union[str, List[str]], shell: bool =True) -> int:
+def sx____(cmd: Union[str, List[str]], shell: bool = True) -> int:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
     return subprocess.call(cmd, shell=shell)
-def output(cmd: Union[str, List[str]], shell: bool=True) -> str:
+def output(cmd: Union[str, List[str]], shell: bool = True) -> str:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
@@ -96,7 +96,7 @@ def output(cmd: Union[str, List[str]], shell: bool=True) -> str:
     run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE)
     out, err = run.communicate()
     return decodes_(out)
-def output2(cmd: Union[str, List[str]], shell:bool=True) -> Tuple[str, int]:
+def output2(cmd: Union[str, List[str]], shell: bool = True) -> Tuple[str, int]:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
@@ -104,7 +104,7 @@ def output2(cmd: Union[str, List[str]], shell:bool=True) -> Tuple[str, int]:
     run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE)
     out, err = run.communicate()
     return decodes_(out), run.returncode
-def output3(cmd: Union[str, List[str]], shell:bool=True) -> Tuple[str, str, int]:
+def output3(cmd: Union[str, List[str]], shell: bool = True) -> Tuple[str, str, int]:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
@@ -207,7 +207,7 @@ def tmp_systemctl3() -> Optional[str]:
     src_systemctl3_py = _systemctl3_py if _systemctl3_py else _systemctl_py
     if not src_systemctl3_py:
         return None
-    if  (not os.path.exists(_tmp_systemctl3_py)) or (os.path.getmtime(_tmp_systemctl3_py) < os.path.getmtime(src_systemctl3_py)):
+    if (not os.path.exists(_tmp_systemctl3_py)) or (os.path.getmtime(_tmp_systemctl3_py) < os.path.getmtime(src_systemctl3_py)):
         tmpdir = os.path.dirname(_tmp_systemctl3_py)
         if "/" in _tmp_systemctl3_py and not os.path.isdir(tmpdir):
             os.makedirs(tmpdir)
@@ -220,7 +220,7 @@ def tmp_systemctl() -> Optional[str]:
     src_systemctl2_py = _systemctl_py # _systemctl_py is assumed to be a stripped variant (strip_python3 output)
     if not src_systemctl2_py:
         return None
-    if  (not os.path.exists(_tmp_systemctl2_py)) or (os.path.getmtime(_tmp_systemctl2_py) < os.path.getmtime(src_systemctl2_py)):
+    if (not os.path.exists(_tmp_systemctl2_py)) or (os.path.getmtime(_tmp_systemctl2_py) < os.path.getmtime(src_systemctl2_py)):
         tmpdir = os.path.dirname(_tmp_systemctl2_py)
         if "/" in _tmp_systemctl2_py and not os.path.isdir(tmpdir):
             os.makedirs(tmpdir)
@@ -237,7 +237,7 @@ class DockerBuildTest(unittest.TestCase):
         x2 = name.find("_", x1 + 1)
         if x2 < 0: return name
         return name[:x2]
-    def testname(self, suffix: Optional[str]=None) -> str:
+    def testname(self, suffix: Optional[str] = None) -> str:
         name = self.caller_testname()
         if suffix:
             return name + "_" + suffix
@@ -251,14 +251,14 @@ class DockerBuildTest(unittest.TestCase):
                 return port
         seconds = int(str(int(time.time()))[-4:])
         return 6000 + (seconds % 2000)
-    def testdir(self, testname: Optional[str]=None) -> str:
+    def testdir(self, testname: Optional[str] = None) -> str:
         testname = testname or self.caller_testname()
         newdir = "tmp/tmp." + testname
         if os.path.isdir(newdir):
             shutil.rmtree(newdir)
         os.makedirs(newdir)
         return newdir
-    def rm_testdir(self, testname: Optional[str]=None) -> str:
+    def rm_testdir(self, testname: Optional[str] = None) -> str:
         testname = testname or self.caller_testname()
         newdir = "tmp/tmp." + testname
         if os.path.isdir(newdir):
@@ -286,7 +286,7 @@ class DockerBuildTest(unittest.TestCase):
             for item in glob(os_path(root, folder + "/test_*")):
                 logg.info("rm %s", item)
                 os.remove(item)
-    def root(self, testdir: str, real: Optional[bool]=None) -> str:
+    def root(self, testdir: str, real: Optional[bool] = None) -> str:
         if real: return "/"
         root_folder = os.path.join(testdir, "root")
         if not os.path.isdir(root_folder):
@@ -327,7 +327,7 @@ class DockerBuildTest(unittest.TestCase):
         if add_hosts:
             return "{add_hosts} {image}".format(**locals())
         return image
-    def local_addhosts(self, dockerfile: str, extras: Optional[str]=None) -> str:
+    def local_addhosts(self, dockerfile: str, extras: Optional[str] = None) -> str:
         extras = extras or ""
         image = ""
         for line in open(dockerfile):
@@ -343,7 +343,7 @@ class DockerBuildTest(unittest.TestCase):
         if image:
             return self.start_mirror(image, extras)
         return ""
-    def start_mirror(self, image:str, extras: Optional[str]=None) -> str:
+    def start_mirror(self, image: str, extras: Optional[str] = None) -> str:
         if REMOTEPACKAGES:
             return ""
         _local = " --local" if LOCALPACKAGES else ""
@@ -520,7 +520,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -627,7 +627,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         cmd = "{docker} exec {testname} ps axu"
         out, end = output2(cmd.format(**locals()))
@@ -692,7 +692,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -746,7 +746,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -804,7 +804,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -860,7 +860,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -920,7 +920,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -978,7 +978,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1034,7 +1034,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep OK {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1096,7 +1096,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep testuser_ok {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1157,7 +1157,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep testuser_ok {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1221,7 +1221,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep testuser_ok {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1285,7 +1285,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep testuser_ok {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -1343,7 +1343,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep testuser_ok {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         uid = "postgres"
         cmd = "{docker} exec {testname} id -u {uid}"
@@ -1571,7 +1571,7 @@ class DockerBuildTest(unittest.TestCase):
             cmd = "{docker} exec {testname} ps axu"
             sx____(cmd.format(**locals()))
             raise
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}-client"
@@ -1646,7 +1646,7 @@ class DockerBuildTest(unittest.TestCase):
             cmd = "{docker} exec {testname} ps axu"
             sx____(cmd.format(**locals()))
             raise
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}-client"
@@ -2027,7 +2027,7 @@ class DockerBuildTest(unittest.TestCase):
             if TODO:
                 raise
             self.skipTest("TODO: mongo server is not running????")
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}-client"
@@ -2168,7 +2168,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep '<h1>.*>phpMyAdmin<' {testdir}/result.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2235,7 +2235,7 @@ class DockerBuildTest(unittest.TestCase):
         # logg.info("result:\n%s", result)
         self.assertTrue(greps(result, '<h1>.*>phpMyAdmin<'))
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2367,7 +2367,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep '<img alt=.Google.' {testdir}/{testname}.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2454,7 +2454,7 @@ class DockerBuildTest(unittest.TestCase):
             if TODO:
                 raise
             self.skipTest("TODO: ssh server is not running??????")
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2527,7 +2527,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep `TZ=UTC date -I` {testdir}/{testname}.date.2.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2574,7 +2574,7 @@ class DockerBuildTest(unittest.TestCase):
         sx____(cmd.format(**locals()))
         cmd = "{docker} run -d --name {testname} {images}/{testname}:{latest}"
         sh____(cmd.format(**locals()))
-        for x in range(1,2,3):
+        for x in range(1, 2, 3):
             container = self.ip_container(testname)
             if not container:
                 time.sleep(1)
@@ -2611,7 +2611,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep `TZ=UTC date -I` {testdir}/{testname}.date.2.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2687,7 +2687,7 @@ class DockerBuildTest(unittest.TestCase):
         sh____(cmd.format(**locals()))
         cmd = "grep `TZ=UTC date -I` {testdir}/{testname}.date.2.txt"
         sh____(cmd.format(**locals()))
-        #cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
         # sh____(cmd.format(**locals()))
         # SAVE
         cmd = "{docker} stop {testname}"
@@ -2766,9 +2766,9 @@ if __name__ == "__main__":
     if opt.chdir:
         os.chdir(opt.chdir)
         if _systemctl_py and not _systemctl_py.startswith("/"):
-            _systemctl_py = ("../" * (opt.chdir.count("/") +1)) +  _systemctl_py
+            _systemctl_py = ("../" * (opt.chdir.count("/") +1)) + _systemctl_py
         if _systemctl3_py and not _systemctl3_py.startswith("/"):
-            _systemctl3_py = ("../" * (opt.chdir.count("/") +1)) +  _systemctl3_py
+            _systemctl3_py = ("../" * (opt.chdir.count("/") +1)) + _systemctl3_py
     #
     logfile = None
     if opt.logfile:
@@ -2803,6 +2803,6 @@ if __name__ == "__main__":
     if not logfile:
         done = Runner(verbosity=opt.verbose, failfast=opt.failfast).run(suite)
         for skipped in done.skipped:
-            logg.info("skipped %s", str(skipped).replace("__main__", "").replace("testMethod=",""))
+            logg.info("skipped %s", str(skipped).replace("__main__", "").replace("testMethod=", ""))
     else:
         Runner(logfile.stream, verbosity=opt.verbose).run(suite)
