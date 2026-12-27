@@ -1408,8 +1408,8 @@ class SystemctlUnitFiles:
     _file_for_sysv: Dict[str, str]
     _file_for_unit: Dict[str, str]
     _preset_file_list: Optional[Dict[str, PresetFile]]
-    _systemctl_preset_list: Optional[Dict[str, PresetFile]]
-    _systemctl_ignores = []
+    _systemctl_preset_list: Optional[Dict[str, FixedPresetFile]]
+    _systemctl_ignores: List[str] = []
     def __init__(self, root: str = NIX) -> None:
         self._root = root if has_dir(root) else _root if has_dir(_root) else NIX
         self._user_mode = _user_mode
@@ -2251,7 +2251,7 @@ class SystemctlUnitFiles:
                         path = os.path.join(folder, name)
                         if os.path.isdir(path):
                             continue
-                        preset = FixedPresetFile().read(path)
+                        preset: FixedPresetFile = FixedPresetFile().read(path) # type: ignore[assignment]
                         self._systemctl_preset_list[name] = preset
             logg.debug("found %s systemctl preset files", len(self._systemctl_preset_list))
         return sorted([name for name in self._systemctl_preset_list if fnmatched(name, *modules)])
