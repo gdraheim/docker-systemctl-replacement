@@ -6290,7 +6290,7 @@ class Systemctl:
             for unit in units:
                 if unit not in results:
                     line = unit
-                    current = {}
+                    shown: Dict[str, str] = {}
                     if now > 1:
                         try:
                             from subprocess import getoutput
