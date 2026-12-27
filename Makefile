@@ -444,10 +444,10 @@ PYLINT_WITH =
 autopep8: ; $${PKG:-zypper} install -y python3-autopep8
 %.py.pep8: %.py
 	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
-	: git --no-pager diff ${@:.pep8=}
+	git --no-pager diff ${@:.pep8=}
 %.pyi.pep8: %.pyi
 	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.pep8=} --in-place
-	: git --no-pager diff ${@:.pep8=}
+	git --no-pager diff ${@:.pep8=}
 %.py.style: %.py
 	$(AUTOPEP8) $(AUTOPEP8_OPTIONS) $(AUTOPEP8_WITH) ${@:.style=} --diff
 %.pyi.style: %.pyi
