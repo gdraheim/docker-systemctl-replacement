@@ -6295,7 +6295,10 @@ class Systemctl:
                         try:
                             from subprocess import getoutput
                             show_unit = [ line.strip() for line in getoutput(F"systemctl show {unit}").splitlines() ]
-                            shown = dict([tuple(showline.split("=",1)) for showline in show_unit ])
+                            for showline in show_unit:
+                                if "=" in showline:
+                                    key, val = showline.split("=", 1)
+                                    shown[key] = val
                         except Exception as e: # pylint: disable=broad-exception-caught
                             logg.info("systemctl show failed: %s", e)
                             shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
