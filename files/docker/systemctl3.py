@@ -168,7 +168,7 @@ masked *.local
 disable e2scrub_reap
 """
 
-_fixed_preset_configs: Dict[str, str] = { "always.preset" : _fixed_always_preset, "default.preset": _fixed_default_preset }
+_fixed_preset_configs: Dict[str, str] = {"always.preset": _fixed_always_preset, "default.preset": _fixed_default_preset}
 
 # standard paths
 _dev_null = "/dev/null"
@@ -203,8 +203,8 @@ InitLoopSleep: int = 5
 MaxLockWait: int = 0 # equals DefaultMaximumTimeout
 DefaultPath: str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 ResetLocale: List[str] = ["LANG", "LANGUAGE", "LC_CTYPE", "LC_NUMERIC", "LC_TIME", "LC_COLLATE", "LC_MONETARY",
-               "LC_MESSAGES", "LC_PAPER", "LC_NAME", "LC_ADDRESS", "LC_TELEPHONE", "LC_MEASUREMENT",
-               "LC_IDENTIFICATION", "LC_ALL"]
+                          "LC_MESSAGES", "LC_PAPER", "LC_NAME", "LC_ADDRESS", "LC_TELEPHONE", "LC_MEASUREMENT",
+                          "LC_IDENTIFICATION", "LC_ALL"]
 LocaleConf="/etc/locale.conf"
 DefaultListenBacklog=2
 
@@ -1069,7 +1069,7 @@ class PresetFile:
 
 class FixedPresetFile(PresetFile):
     """ systemctl3 extension - fixed unit as disabled or masked no matter what """
-    def __init__(self, lines: Optional[List[str]] = None ) -> None:
+    def __init__(self, lines: Optional[List[str]] = None) -> None:
         PresetFile.__init__(self)
         if lines:
             self._lines = lines
@@ -1088,7 +1088,7 @@ class FixedPresetFile(PresetFile):
                     return status
         return None
 
-## with waitlock(conf): self.start()
+# with waitlock(conf): self.start()
 class waitlock:
     """ with-statement for mutex on modules - allowing to run multiple systemctl units in parallel, or guarding the global lock."""
     conf: SystemctlConf
@@ -1432,7 +1432,7 @@ class SystemctlUnitFiles:
         ignores_1 = os.environ.get("SYSTEMD_IGNORES1", SYSTEMD_IGNORES1) # "default"
         ignores_2 = os.environ.get("SYSTEMD_IGNORES2", SYSTEMD_IGNORES2) # ""
         ignores_3 = os.environ.get("SYSTEMD_IGNORES3", SYSTEMD_IGNORES3) # ""
-        self._fixed_preset_ignores_default = [ignores_3, ignores_2, ignores_1, ignores_0 ]
+        self._fixed_preset_ignores_default = [ignores_3, ignores_2, ignores_1, ignores_0]
         self._fixed_preset_ignores = self._fixed_preset_ignores_default[:]
     def os_path(self, path: str) -> str:
         return os_path(self._root, path)
@@ -2125,7 +2125,7 @@ class SystemctlUnitFiles:
         return self._list_dependencies(unit, "", indent)
     def list_all_dependencies(self, unit: str, indent: Optional[str] = None) -> Iterable[str]:
         return self._list_dependencies(unit, "notloaded+restrict", indent)
-    def _list_dependencies(self, unit: str, show: str = NIX, indent: Optional[str] = None, mark: Optional[str] = None, loop: Optional[List[str]] =  None) -> Iterable[str]:
+    def _list_dependencies(self, unit: str, show: str = NIX, indent: Optional[str] = None, mark: Optional[str] = None, loop: Optional[List[str]] = None) -> Iterable[str]:
         loop = loop if loop else []
         mapping: Dict[str, str] = {}
         mapping["Requires"] = "required to start"
@@ -3288,7 +3288,7 @@ class Systemctl:
         return os_path(self._root, self.unitfiles.expand_special(status_file, conf))
     def get_StatusFile(self, conf: SystemctlConf, default: Optional[str] = None) -> str: # -> text
         """ file where to store a status mark """
-        status_file =  conf.get(Service, "StatusFile", default)
+        status_file = conf.get(Service, "StatusFile", default)
         if status_file:
             return status_file
         root = conf.root_mode()
@@ -6282,8 +6282,8 @@ class Systemctl:
         results: List[str] = []
         targets = modules or [self.get_default_target()]
         # some values are constants from the .service files while others represent runtime data:
-        runtimeprops = { "enabled": "UnitFileState", "active": "ActiveState", "phase": "SubState", "pid": "MainPID"}
-        now = _now or max(1, len([want for want in self._only_property if want in runtimeprops.keys() or want in runtimeprops.values() ])) # pylint: disable=consider-iterating-dictionary
+        runtimeprops = {"enabled": "UnitFileState", "active": "ActiveState", "phase": "SubState", "pid": "MainPID"}
+        now = _now or max(1, len([want for want in self._only_property if want in runtimeprops.keys() or want in runtimeprops.values()])) # pylint: disable=consider-iterating-dictionary
         for target in targets:
             units = self.target_default_services(target)
             logg.debug(" %s # %s", " ".join(units), target)
@@ -6294,7 +6294,7 @@ class Systemctl:
                     if now > 1:
                         try:
                             from subprocess import getoutput
-                            show_unit = [ line.strip() for line in getoutput(F"systemctl show {unit}").splitlines() ]
+                            show_unit = [line.strip() for line in getoutput(F"systemctl show {unit}").splitlines()]
                             for showline in show_unit:
                                 if "=" in showline:
                                     key, val = showline.split("=", 1)
@@ -6316,9 +6316,9 @@ class Systemctl:
         return results
     def unit_property(self, unit: str, prop: str) -> str:
         conf = self.unitfiles.get_conf(unit)
-        if prop in ("name","names","list"):
+        if prop in ("name", "names", "list"):
             return unit
-        if prop in ("path","file","files"):
+        if prop in ("path", "file", "files"):
             return conf.filename() or NIX
         val = conf.get("Unit", prop, NIX)
         if val is NIX:
@@ -7509,7 +7509,7 @@ def main() -> int:
             elif isinstance(old, int):
                 logg.debug("int %s=%s", nam, val)
                 intvalues = {"NO": 0, "no": 0, "FALSE": 0, "false": 0, "TRUE": 1, "true": 1, "YES": 1, "yes": 1}
-                intvalues.update({"TRACE": TRACE, "DEBUG": logging.DEBUG, "HINT": HINT, "INFO": logging.INFO, "NOTE": NOTE })
+                intvalues.update({"TRACE": TRACE, "DEBUG": logging.DEBUG, "HINT": HINT, "INFO": logging.INFO, "NOTE": NOTE})
                 if val in intvalues:
                     globals()[nam] = intvalues[val]
                 else:
