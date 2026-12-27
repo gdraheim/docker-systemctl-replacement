@@ -746,7 +746,7 @@ class SystemctlBaseTest(unittest.TestCase):
                 except:
                     if exitcode == EXIT_SIGKILL:
                         msg = ": *SIGKILL (timeout?)"
-            info = "{exitcode} != {expected}{msg}".format(exitcode=exitcode,expected=expected,msg=msg)
+            info = "{exitcode} != {expected}{msg}".format(exitcode=exitcode, expected=expected, msg=msg)
             if log:
                 logg.fatal("%s\n%s", info, log)
             raise AssertionError(info)
@@ -3614,7 +3614,7 @@ class SystemctlBaseTest(unittest.TestCase):
         cmd = F"{systemctl} start zza.service {vv}"
         out, err, end = output3(cmd)
         logg.info(" %s =>%s\n%s\n%s", cmd, end, err, out)
-        ## self.assertTrue(greps(err, "Assertion failed on job for zza.service"))
+        # self.assertTrue(greps(err, "Assertion failed on job for zza.service"))
         if not real:
             self.assertTrue(greps(err, F"AssertEnvironment - \\${enabled} wrong value - want 'ok'"))
         self.assertEqual(end, EXIT_FAILURE)
@@ -20257,11 +20257,11 @@ class SystemctlBaseTest(unittest.TestCase):
         sh____("LANG=C stat {status_file} | grep Modify:".format(**locals()))
         #
         pid_file = os_path(root, "/var/run/zzz.service.pid")
-        #+ self.assertTrue(os.path.exists(pid_file))
-        #+ sh____("LANG=C stat {pid_file} | grep Modify:".format(**locals()))
-        #+ sh____("LANG=C stat /proc/1/status | grep Modify:".format(**locals()))
-        #+ sh____("touch -r /proc/1/status {pid_file}".format(**locals()))
-        #+ sh____("LANG=C stat {pid_file} | grep Modify:".format(**locals()))
+        # + self.assertTrue(os.path.exists(pid_file))
+        # + sh____("LANG=C stat {pid_file} | grep Modify:".format(**locals()))
+        # + sh____("LANG=C stat /proc/1/status | grep Modify:".format(**locals()))
+        # + sh____("touch -r /proc/1/status {pid_file}".format(**locals()))
+        # + sh____("LANG=C stat {pid_file} | grep Modify:".format(**locals()))
         #
         logg.info("== the next is-active shall then truncate it")
         old_status = os.path.getsize(status_file)
@@ -20275,9 +20275,9 @@ class SystemctlBaseTest(unittest.TestCase):
         logg.info("status-file size: old %s new %s", old_status, new_status)
         self.assertGreater(old_status, 0)
         self.assertEqual(new_status, 0)
-        #+ logg.info("pid-file size: old %s new %s", old_pid, new_pid)
-        #+ self.assertGreater(old_pid, 0)
-        #+ self.assertEqual(new_pid, 0)
+        # + logg.info("pid-file size: old %s new %s", old_pid, new_pid)
+        # + self.assertGreater(old_pid, 0)
+        # + self.assertEqual(new_pid, 0)
         #
         logg.info("== 'stop' shall cleanup a service that was not inactive")
         cmd = "{systemctl} stop zzz.service other.service -vv"
@@ -26215,9 +26215,9 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(out, "request: foo"))
         # self.assertTrue(greps(out, "replied: FOO")) # FIXME
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
-        ### log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
+        # log = "{root}/var/log/zza.log"
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
         # self.assertTrue(greps(out, "received:.*foo")) # FIXME
         #
         logg.info("kill daemon at %s", init.pid)
@@ -26298,9 +26298,9 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(out, "request: foo"))
         # self.assertTrue(greps(out, "replied: FOO")) # FIXME
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
-        ### log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
+        # log = "{root}/var/log/zza.log"
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
         # self.assertTrue(greps(out, "received:.*foo")) # FIXME
         #
         logg.info("kill daemon at %s", init.pid)
@@ -26383,9 +26383,9 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(out, "request: foo"))
         # self.assertTrue(greps(out, "replied: FOO")) # FIXME
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
-        ### log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
+        # log = "{root}/var/log/zza.log"
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
         # self.assertTrue(greps(out, "received:.*foo")) # FIXME
         #
         logg.info("kill daemon at %s", init.pid)
@@ -26468,9 +26468,9 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(out, "request: foo"))
         # self.assertTrue(greps(out, "replied: FOO")) # FIXME
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
-        ### log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
+        # log = "{root}/var/log/zza.log"
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
         # self.assertTrue(greps(out, "received:.*foo")) # FIXME
         #
         logg.info("kill daemon at %s", init.pid)
@@ -27098,9 +27098,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27180,9 +27180,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27261,9 +27261,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27343,9 +27343,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27425,9 +27425,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27508,9 +27508,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -27591,9 +27591,9 @@ class SystemctlBaseTest(unittest.TestCase):
         # self.assertTrue(greps(out, "replied: FOO"))
         self.assertTrue(greps(out, "replied: ERROR: FOO"))
         log = "{root}/var/log/zza.log"
-        ### out = open(log.format(**locals())).read()
-        ### logg.info("zza.log>>\n%s", out)
-        ### self.assertTrue(greps(out, "received:.*foo"))
+        # out = open(log.format(**locals())).read()
+        # logg.info("zza.log>>\n%s", out)
+        # self.assertTrue(greps(out, "received:.*foo"))
         #
         logg.info("kill daemon at %s", init.pid)
         if TestListen:
@@ -28617,7 +28617,7 @@ class SystemctlBaseTest(unittest.TestCase):
         #
         # time.sleep(3) # InitLoopInterval+1
         # self.assertFalse(greps(top, "sleepA")) # failed state
-        ## self.assertTrue(greps(top, "sleepB"))
+        # self.assertTrue(greps(top, "sleepB"))
         #
         logg.info("trying to send a 'halt'")
         logg.info("kill daemon at %s", init.pid)

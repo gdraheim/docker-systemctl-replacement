@@ -457,15 +457,13 @@ autopep8: ; $${PKG:-zypper} install -y python3-autopep8
 
 lint:
 	$(MAKE) files/docker/systemctl3.py.lint
-	$(MAKE) tests/testsuite.py.lint
+	$(MAKE) tests/exectests.py.lint
 pep8 style:
 	$(MAKE) files/docker/systemctl3.py.pep8
-	$(MAKE) types/systemctl3.pyi.pep8
-	$(MAKE) testsuite.py.pep8
+	$(MAKE) tests/exectests.py.pep8
 pep style.d: 
 	$(MAKE) files/docker/systemctl3.py.style
-	$(MAKE) types/systemctl3.pyi.style
-	$(MAKE) testsuite.py.style
+	$(MAKE) test/exectests.py.style
 
 ####### strip-hints
 STRIPHINTS_GIT_URL = https://github.com/abarker/strip-hints.git
