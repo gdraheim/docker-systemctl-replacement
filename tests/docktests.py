@@ -231,19 +231,19 @@ def decodes(text: Union[str, bytes, None]) -> str:
         except:
             return text.decode("latin-1")
     return text
-def sh____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]]= None) -> int:
+def sh____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> int:
     if isinstance(cmd, string_types):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
     return subprocess.check_call(cmd, shell=shell, env=env)
-def sx____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]]= None) -> int:
+def sx____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> int:
     if isinstance(cmd, string_types):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
     return subprocess.call(cmd, shell=shell, env=env)
-def output(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]]= None) -> str:
+def output(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> str:
     if isinstance(cmd, string_types):
         logg.info(": %s", cmd)
     else:
@@ -251,7 +251,7 @@ def output(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[st
     run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, env=env)
     out, err = run.communicate()
     return decodes(out)
-def output2(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]]= None) -> Tuple[str, int]:
+def output2(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> Tuple[str, int]:
     if isinstance(cmd, string_types):
         logg.info(": %s", cmd)
     else:
@@ -259,7 +259,7 @@ def output2(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[s
     run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, env=env)
     out, err = run.communicate()
     return decodes(out), run.returncode
-def output3(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]]= None) -> Tuple[str, str, int]:
+def output3(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> Tuple[str, str, int]:
     if isinstance(cmd, string_types):
         logg.info(": %s", cmd)
     else:
@@ -894,7 +894,7 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
                 except:
                     if exitcode == EXIT_SIGKILL:
                         msg = ": *SIGKILL (timeout?)"
-            info = "{exitcode} != {expected}{msg}".format(exitcode=exitcode,expected=expected,msg=msg)
+            info = "{exitcode} != {expected}{msg}".format(exitcode=exitcode, expected=expected, msg=msg)
             if log:
                 logg.fatal("%s\n%s", info, log)
             raise AssertionError(info)
@@ -956,8 +956,8 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         python = python or os.path.basename(_python)
         docker = _docker
         images = IMAGES
-        pythonver = python.replace(".","")
-        imagever = image.replace(".","").replace(":","-").replace("/","-")
+        pythonver = python.replace(".", "")
+        imagever = image.replace(".", "").replace(":", "-").replace("/", "-")
         testname = "test_{pythonver}_{imagever}".format(**locals())
         baseimage = "{images}/{testname}".format(**locals())
         cmd = "{docker} inspect {baseimage}"
@@ -970,13 +970,13 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         pidstarted: Optional[datetime.datetime] = None
         pid = os.getpid()
         cmd = "ps -eo pid,lstart"
-        out = output(cmd.format(**locals()), env={"LANG":"C", "LC_TIME": "C"})
+        out = output(cmd.format(**locals()), env={"LANG": "C", "LC_TIME": "C"})
         if out:
             pidprefix = "%i " % pid
             for nextline in out.splitlines():
                 line = nextline.strip()
                 if line.startswith(pidprefix):
-                    pid_lstart = line.split(" ",1)[1]
+                    pid_lstart = line.split(" ", 1)[1]
                     pidstarted = datetime.datetime.strptime(pid_lstart, "%a %b %d %H:%M:%S %Y").astimezone()
         logg.info("pidstarted [%s] oldcreated [%s] %s", pidstarted, oldcreated, baseimage)
         assert pidstarted
@@ -12509,7 +12509,7 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         name="opensuse-syslog"
         systemctl_py = _systemctl_py
         sometime = SOMETIME or 588
-        ## logg.info("%s:%s %s", testname, testport, image)
+        # logg.info("%s:%s %s", testname, testport, image)
         #
         baseimage = self.build_baseimage(image, python)
         cmd = "{docker} rm --force {testname}"
@@ -12603,11 +12603,11 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         cmd = "{docker} exec {testname} bash -c 'echo TEST_OK > /var/www/html/index.html'"
         sh____(cmd.format(**locals()))
         #
-        ## cmd = "{docker} commit -c 'CMD [\"/usr/bin/systemctl\",\"init\",\"-vv\"]'  {testname} {images}:{testname}"
+        # cmd = "{docker} commit -c 'CMD [\"/usr/bin/systemctl\",\"init\",\"-vv\"]'  {testname} {images}:{testname}"
         # sh____(cmd.format(**locals()))
-        ## cmd = "{docker} rm --force {testname}"
+        # cmd = "{docker} rm --force {testname}"
         # sx____(cmd.format(**locals()))
-        ## cmd = "{docker} run --detach --name {testname} {images}:{testname} sleep 200"
+        # cmd = "{docker} run --detach --name {testname} {images}:{testname} sleep 200"
         # sh____(cmd.format(**locals()))
         # time.sleep(3)
         #
@@ -13127,7 +13127,7 @@ class DockerSystemctlReplacementTest(unittest.TestCase):
         norefresh = norefresh_option(image)
         cmd = "{docker} exec {testname} {package} {norefresh} install -y rsyslog"
         sh____(cmd.format(**locals()))
-        ## container = ip_container(testname)
+        # container = ip_container(testname)
         cmd = "{docker} exec {testname} touch /var/log/systemctl.debug.log"
         sh____(cmd.format(**locals()))
         cmd = "{docker} exec {testname} systemctl status rsyslog.service"
