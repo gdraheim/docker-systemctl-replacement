@@ -845,8 +845,8 @@ class SystemctlConfigParser(SystemctlConfData):
         if os.path.isfile(filename):
             self._files.append(filename)
         with open(filename) as f:
-            self.read_unit_data(f)
-    def read_unit_data(self, lines: Iterable[str]) -> None:
+            self.read_unit_data(filename, f)
+    def read_unit_data(self, filename: str, lines: Iterable[str]) -> None:
         initscript = False
         initinfo = False
         section = "GLOBAL"
@@ -2255,7 +2255,7 @@ class SystemctlUnitFiles:
                         self._systemctl_preset_list[name] = preset
             logg.debug("found %s systemctl preset files", len(self._systemctl_preset_list))
         return sorted([name for name in self._systemctl_preset_list if fnmatched(name, *modules)])
-    def get_fixed_preset_of_unit(self, unit: str, show_all: bool = False, force: bool = False) -> Optional[str]:
+    def get_fixed_preset_of_unit(self, unit: str, show_all: int = 0, force: bool = False) -> Optional[str]:
         """ get-fixed-preset [UNIT] check fixed preset status of this unit
         """
         self.load_systemctl_preset_files()
@@ -2289,7 +2289,7 @@ class SystemctlUnitFiles:
     def fixed_preset_ignores_default(self) -> List[str]:
         self._fixed_preset_ignores = self._fixed_preset_ignores_default[:]
         return self.fixed_preset_lines(self._fixed_preset_ignores)
-    def fixed_preset_ignores(self, show_all: bool = False, force: bool = False) -> List[str]:
+    def fixed_preset_ignores(self, show_all: int = 0, force: bool = False) -> List[str]:
         if show_all:
             self._fixed_preset_ignores = self._fixed_preset_ignores_default[-1:]
             logg.debug("set fixed-preset to system = %s", self._fixed_preset_ignores)
@@ -7234,9 +7234,11 @@ def runcommand(command: str, *modules: str) -> int:
     elif command in ["get-default"]:
         print_str(systemctl.get_default_target())
     elif command in ["get-preset"]:
-        print_str(systemctl.unitfiles.get_preset_of_unit(*modules))
+        for module in modules:
+            print_str(systemctl.unitfiles.get_preset_of_unit(module))
     elif command in ["get-fixed-preset"]:
-        print_str(systemctl.unitfiles.get_fixed_preset_of_unit(*modules, show_all = _show_all, force = _force))
+        for module in modules:
+            print_str(systemctl.unitfiles.get_fixed_preset_of_unit(module, show_all = _show_all, force = _force))
     elif command in ["halt"]:
         exitcode = is_not_ok(systemctl.halt_target())
     elif command in ["init"]:
