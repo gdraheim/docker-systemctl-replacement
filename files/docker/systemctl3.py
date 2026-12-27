@@ -2283,7 +2283,7 @@ class SystemctlUnitFiles:
         if preset and preset.startswith("disable"):
             return "disabled"
         return NIX
-    def masked_unit(self, unit: str) -> str:
+    def masked_unit(self, unit: str) -> Optional[str]:
         conf = self.get_conf(unit)
         return conf.masked
     def fixed_preset_ignores_default(self) -> List[str]:
@@ -3074,7 +3074,7 @@ class Systemctl:
     DefaultUnit: str
     DefaultTarget: str
     def __init__(self, root: Optional[str] = None) -> None:
-        self._root = root if has_dir(root) else _root if has_dir(_root) else NIX
+        self._root = root if root and has_dir(root) else _root if _root and has_dir(_root) else NIX
         self.error = NOT_A_PROBLEM # program exitcode or process returncode
         self.DefaultUnit = os.environ.get("SYSTEMD_DEFAULT_UNIT", SYSTEMD_DEFAULT_UNIT)
         self.DefaultTarget = os.environ.get("SYSTEMD_DEFAULT_TARGET", SYSTEMD_DEFAULT_TARGET)
