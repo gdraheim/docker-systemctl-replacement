@@ -653,7 +653,7 @@ def _pid_exists(pid: int) -> bool:
     try:
         os.kill(pid, 0)
     except OSError as err:
-        if err.errno == errno.EPERM:
+        if err.errno == errno.EPERM:  # pylint: disable=simplifiable-if-statement
             # EPERM clearly means there's a process to deny access to
             return True
         else:
@@ -6301,10 +6301,11 @@ class Systemctl:
                                     shown[key] = val
                         except Exception as e: # pylint: disable=broad-exception-caught
                             logg.info("systemctl show failed: %s", e)
-                            shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                            # shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                            shown = { statename: statevalue for statename, statevalue in self.show_unit_items(unit) }
                     elif now:
-                        shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
-                    logg.debug("%s state %s", now, dict([(statename, statevalue) for statename, statevalue in shown.items() if "State" in statename or "Id" in statename]))
+                        # shown = dict([(statename, statevalue) for statename, statevalue in self.show_unit_items(unit)])
+                        shown = { statename: statevalue for statename, statevalue in self.show_unit_items(unit) }
                     for prop in self._only_property:
                         val = self.unit_property(unit, prop)
                         if prop in runtimeprops and prop in shown:
