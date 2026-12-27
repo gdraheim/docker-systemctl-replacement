@@ -835,7 +835,7 @@ class SystemctlBaseTest(unittest.TestCase):
         out, err, end = output3(cmd.format(**locals()))
         logg.info("%s\n%s\n%s", cmd, out, err)
         self.assertEqual(end, 0)
-        self.assertTrue(greps(out, "__test_float =  return 'Unknown result type'"))
+        self.assertTrue(greps(out, "__test_float = return 'Unknown result type'"))
         self.coverage()
     def test_1010_systemctl_daemon_reload(self) -> None:
         """ daemon-reload always succeeds (does nothing) """
