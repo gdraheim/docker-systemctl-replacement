@@ -48,6 +48,7 @@ NIX = ""
 NOCACHE = "--no-cache"
 LATEST = NIX
 TODO = False
+KEEP = 0
 
 _curl = "curl"
 _curl_timeout4 = "--max-time 4"
@@ -251,18 +252,20 @@ class DockerBuildTest(unittest.TestCase):
                 return port
         seconds = int(str(int(time.time()))[-4:])
         return 6000 + (seconds % 2000)
-    def testdir(self, testname: Optional[str] = None) -> str:
+    def testdir(self, testname: Optional[str] = None, keep: bool = False) -> str:
         testname = testname or self.caller_testname()
         newdir = "tmp/tmp." + testname
-        if os.path.isdir(newdir):
+        if os.path.isdir(newdir) and not keep:
             shutil.rmtree(newdir)
-        os.makedirs(newdir)
+        if not os.path.isdir(newdir):
+            os.makedirs(newdir)
         return newdir
     def rm_testdir(self, testname: Optional[str] = None) -> str:
         testname = testname or self.caller_testname()
         newdir = "tmp/tmp." + testname
         if os.path.isdir(newdir):
-            shutil.rmtree(newdir)
+            if not KEEP:
+                shutil.rmtree(newdir)
         return newdir
     def makedirs(self, path: str) -> None:
         if not os.path.isdir(path):
@@ -315,7 +318,15 @@ class DockerBuildTest(unittest.TestCase):
         values: List[Dict[str, Dict[str, str]]] = json.loads(stdout)
         if not values or "NetworkSettings" not in values[0]:
             logg.critical(" docker inspect %s => %s ", name, values)
-        return values[0]["NetworkSettings"]["IPAddress"]
+        if "IPAddress" in values[0]["NetworkSettings"]:
+            addr = values[0]["NetworkSettings"]["IPAddress"]
+        elif "Networks" in values[0]["NetworkSettings"] and "bridge" in values[0]["NetworkSettings"]["Networks"]:
+            addr = values[0]["NetworkSettings"]["Networks"]["bridge"]["IPAddress"]
+        else:
+            logg.fatal("can not detect IPAddress from NetworkSettings = %s", values[0]["NetworkSettings"])
+            raise ValueError("can not detect IPAddress")
+        assert isinstance(addr, str)
+        return addr
     def local_image(self, image: str) -> str:
         """ attach local centos-repo / opensuse-repo to docker-start enviroment.
             Effectivly when it is required to 'docker start centos:x.y' then do
@@ -842,6 +853,60 @@ class DockerBuildTest(unittest.TestCase):
         testname = testname or self.testname()
         testdir = self.testdir()
         dockerfile = "apache2-ubuntu22.dockerfile"
+        addhosts = self.local_addhosts(dockerfile)
+        savename = docname(dockerfile)
+        saveto = SAVETO
+        images = IMAGES
+        latest = LATEST or os.path.basename(python)
+        # WHEN
+        cmd = "{docker} build . -f {dockerfile} {addhosts} --tag {images}/{testname}:{latest} --build-arg PYTHON={python1}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} run -d --name {testname} {images}/{testname}:{latest}"
+        sh____(cmd.format(**locals()))
+        container = self.ip_container(testname)
+        # THEN
+        cmd = "sleep 5; {curl} -o {testdir}/{testname}.txt http://{container}"
+        sh____(cmd.format(**locals()))
+        cmd = "grep OK {testdir}/{testname}.txt"
+        sh____(cmd.format(**locals()))
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # sh____(cmd.format(**locals()))
+        # SAVE
+        cmd = "{docker} stop {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {saveto}/{savename}:latest"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} tag {images}/{testname}:{latest} {saveto}/{savename}:latest"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {images}/{testname}:{latest}"
+        sx____(cmd.format(**locals()))
+        self.rm_testdir()
+    def test_9124_apache2_ubuntu24(self, testname: str = NIX) -> None:
+        """ WHEN using a dockerfile for systemd enabled Ubuntu 22 with python3
+            THEN we can create an image with an Apache HTTP service 
+                 being installed and enabled.
+            Without a special startup.sh script or container-cmd 
+            one can just start the image and in the container
+            expecting that the service is started. Therefore,
+            WHEN we start the image as a docker container
+            THEN we can download the root html showing 'OK'
+            because the test script has placed an index.html
+            in the webserver containing that text. """
+        systemctl = tmp_systemctl3()
+        if not systemctl: self.skipTest("no python3 systemctl.py")
+        if not os.path.exists(DOCKER_SOCKET): self.skipTest("docker-based test")
+        docker = _docker
+        curl = _curl
+        python = _python or _python3
+        python1 = os.path.basename(python)
+        if "python3" not in python: self.skipTest("using python3 for systemctl3.py")
+        testname = testname or self.testname()
+        testdir = self.testdir()
+        dockerfile = "apache2-ubuntu24.dockerfile"
         addhosts = self.local_addhosts(dockerfile)
         savename = docname(dockerfile)
         saveto = SAVETO
@@ -2732,6 +2797,8 @@ if __name__ == "__main__":
                   help="additionally save the output log to a file [%default]")
     _o.add_option("-P", "--password", metavar="PASSWORD", default="",
                   help="use a fixed password for examples with auth [%default]")
+    _o.add_option("--keep", action="count", default=KEEP,
+                  help="keep tempdir and other data after testcase [%default]")
     _o.add_option("--cache", action="store_true", default=False,
                   help="never run docker build --no-cache [%default]")
     _o.add_option("--local", action="store_true", default=LOCALPACKAGES,
@@ -2760,6 +2827,7 @@ if __name__ == "__main__":
     LOCALPACKAGES = opt.local
     REMOTEPACKAGES = opt.remote
     LATEST = opt.latest
+    KEEP = opt.keep
     if opt.cache:
         NOCACHE = NIX
     #
