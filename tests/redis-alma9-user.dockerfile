@@ -1,3 +1,4 @@
+# check=skip=CopyIgnoredFile
 FROM almalinux:9.4
 LABEL __copyright__="(C) Guido Draheim, licensed under the EUPL" \
       __version__="1.7.1516"
