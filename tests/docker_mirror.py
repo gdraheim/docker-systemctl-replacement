@@ -4,10 +4,10 @@
 # pylint: disable=no-else-return,consider-using-with,consider-using-max-builtin,consider-using-get,consider-using-generator
 from __future__ import print_function
 
-__copyright__ = "(C) 2025 Guido Draheim"
+__copyright__ = "(C) 2026 Guido Draheim"
 __contact__ = "https://github.com/gdraheim/docker-mirror-packages-repo"
 __license__ = "CC0 Creative Commons Zero (Public Domain)"
-__version__ = "1.7.7123"
+__version__ = "1.7.8522"
 
 from collections import OrderedDict
 import os.path
@@ -107,6 +107,9 @@ DIST["24.04"] = "noble"    # Noble Numbat       (April 2029)
 DIST["24.10"] = "oracular" # Oracular Oriole
 DIST["25.04"] = "plucky"   # Plucky Puffin
 DIST["25.10"] = "quizzical" # Quizzical Quokka  (April 2031)
+DIST["26.04"] = "resolute" # Resolute Raccoon    (May 2031)
+DIST["26.10"] = "stonking" # Stonking Stingray
+DIST["27.04"] = "tenacious" # Tenacious T-Rex
 
 DEBIANDIST = {}
 DEBIANDIST["6"] = "squeeze"
@@ -117,7 +120,8 @@ DEBIANDIST["10"] = "buster"
 DEBIANDIST["11"] = "bullseye"
 DEBIANDIST["12"] = "bookworm"
 DEBIANDIST["13"] = "trixie"
-DEBIANDIST["13"] = "forky"
+DEBIANDIST["14"] = "forky"
+DEBIANDIST["15"] = "duke"
 
 OPENSUSE = {}
 OPENSUSE["13.2"] = "opensuse"  # no docker image
@@ -131,6 +135,7 @@ OPENSUSE["15.4"] = "opensuse/leap"
 OPENSUSE["15.5"] = "opensuse/leap"
 OPENSUSE["15.6"] = "opensuse/leap"
 OPENSUSE["16.0"] = "opensuse/leap"
+OPENSUSE["16.1"] = "opensuse/leap"
 
 XDG_CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME", "~/.config")
 DOCKER_MIRROR_CONFIG = os.environ.get("DOCKER_MIRROR_CONFIG", os.path.join(XDG_CONFIG_HOME, "docker_mirror.ini"))
@@ -708,7 +713,13 @@ class DockerMirrorPackagesRepo:
         values = json.loads(out)
         if not values or "NetworkSettings" not in values[0]:
             logg.critical(" docker inspect %s => %s ", name, values)
-        addr = values[0]["NetworkSettings"]["IPAddress"]
+        if "IPAddress" in values[0]["NetworkSettings"]:
+            addr = values[0]["NetworkSettings"]["IPAddress"]
+        elif "Networks" in values[0]["NetworkSettings"] and "bridge" in values[0]["NetworkSettings"]["Networks"]:
+            addr = values[0]["NetworkSettings"]["Networks"]["bridge"]["IPAddress"]
+        else:
+            logg.fatal("can not detect IPAddress from NetworkSettings = %s", values[0]["NetworkSettings"])
+            raise ValueError("can not detect IPAddress")
         assert isinstance(addr, stringtypes)
         logg.debug("::::                %s -> %s", name, addr)
         return addr
