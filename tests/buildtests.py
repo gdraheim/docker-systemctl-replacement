@@ -55,6 +55,7 @@ _curl_timeout4 = "--max-time 4"
 _docker = "docker"
 DOCKER_SOCKET = "/var/run/docker.sock"
 PSQL_TOOL = "/usr/bin/psql"
+SVN_TOOL = "/usr/bin/svn"
 RUNTIME = "/tmp/run-"
 
 LOCALPACKAGES = False
@@ -2314,6 +2315,69 @@ class DockerBuildTest(unittest.TestCase):
         cmd = "{docker} rmi {images}/{testname}:{latest}"
         sx____(cmd.format(**locals()))
         self.rm_testdir(testname)
+    def test_9809_subversion_httpd_alma9_dockerfile(self) -> None:
+        """ WHEN using a dockerfile for systemd-enabled Almalinux and python3, 
+            THEN we can create an image with an Apache HTTP service 
+                 being installed and enabled with web_dav_svn configured.
+            WHEN container is started
+            THEN basic-auth is ready to checkout a test-repo. """
+        systemctl = tmp_systemctl3()
+        if not systemctl: self.skipTest("no python3 systemctl.py")
+        if not os.path.exists(DOCKER_SOCKET): self.skipTest("docker-based test")
+        if not os.path.exists(SVN_TOOL): self.skipTest("svn tool missing on local system")
+        svn = SVN_TOOL
+        docker = _docker
+        curl = _curl
+        python = _python or _python3
+        if not python.endswith("python3"): self.skipTest("using preinstalled python3 for almalinux:9")
+        latest = LATEST or os.path.basename(python)
+        testname = self.testname()
+        testdir = self.testdir()
+        name = "subversion-httpd-alma9"
+        dockerfile = F"{name}.dockerfile"
+        addhosts = self.local_addhosts(dockerfile)
+        savename = docname(dockerfile)
+        saveto = SAVETO
+        images = IMAGES
+        # WHEN
+        testuser = "testuser"
+        password = self.newpassword()
+        cmd = "{docker} build . -f {dockerfile} {addhosts} --build-arg TESTPASS={password} --tag {images}/{testname}:{latest}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} run -d --name {testname} {images}/{testname}:{latest}"
+        sh____(cmd.format(**locals()))
+        container = self.ip_container(testname)
+        # THEN
+        sh____(F"{docker} cp {testname}:/etc/httpd/conf.d/svn.conf {testdir}/svn.conf")
+        sh____(F"{docker} cp {testname}:/etc/subversion/htpasswd {testdir}/htpasswd")
+        sh____(F"sleep 5; {curl} -o {testdir}/{testname}.txt http://{container}")
+        sh____(F"               cat {testdir}/{testname}.txt")
+        sh____(F"grep /svn/testrepo {testdir}/{testname}.txt")
+        sh____(F"{svn} --non-interactive --username {testuser} --password {password} co http://{container}/svn/testrepo {testdir}/testrepo")
+        sh____(F"ls -la {testdir}/testrepo/.svn ")
+        sh____(F"cd {testdir}/testrepo/ && echo 'checked' > checked.txt && svn add checked.txt ")
+        sh____(F"cd {testdir}/testrepo/ && {svn} --non-interactive  --username {testuser} --password {password} ci -m checking")
+        sh____(F"{curl} -u '{testuser}:{password}' -o {testdir}/checking.txt http://{container}/svn/testrepo/checked.txt")
+        sh____(F"grep checked {testdir}/checking.txt")
+        out, err = output2(F"{curl} --silent http://{container}/svn/testrepo/checked.txt")
+        logg.info("err %i out %s", err, out)
+        self.assertIn("Unauthorized", out)
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # sh____(cmd.format(**locals()))
+        # SAVE
+        cmd = "{docker} stop {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {saveto}/{savename}:latest"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} tag {images}/{testname}:{latest} {saveto}/{savename}:latest"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {images}/{testname}:{latest}"
+        sx____(cmd.format(**locals()))
+        self.rm_testdir()
     def test_9829_tomcat_alma9_dockerfile(self) -> None:
         """ WHEN using a dockerfile for systemd-enabled Almalinux, 
             THEN we can create an image with an tomcat service 
