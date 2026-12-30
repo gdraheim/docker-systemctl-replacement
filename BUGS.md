@@ -73,3 +73,18 @@ original systemd systemctl trying to talk to the systemd daemon:
 
     Failed to get D-Bus connection: Operation not permitted.
     System has not been booted with systemd as init system (PID 1). Cant' operate.
+
+For images with the apt package manager there is an alternative
+that needs the script to be installed only once. Tell dpkg to
+put the original binary at a different path, before the COPY.
+
+    RUN dpkg-divert --local --rename --add /usr/bin/systemctl
+    COPY files/docker/systemctl.py /usr/bin/systemctl
+    RUN apt-get install -y postgresql
+
+Any install or update of the "systemd" package will then write
+to /usr/bin/systemctl.distrib and leave the script alone. The
+diverted path must be the one listed in the package, which you
+can check with `dpkg -L systemd | grep systemctl`. For example,
+Debian 12 has /bin/systemctl in the package while Debian 13 and
+Ubuntu 24.04 have /usr/bin/systemctl.
