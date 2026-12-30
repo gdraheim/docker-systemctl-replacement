@@ -13,6 +13,9 @@ ARG TESTUSER=testuser
 ARG TESTPASS=P@ssw0rd.390baab0b82d21f7a831476df0f632aa
 EXPOSE 80
 
+# recommended volumes (defaults are initialized here)
+LABEL SVNREPOS="/srv/svn" SVNCONFIGS="/etc/subversion"  HTMLPAGES="/var/www/html"
+
 COPY tmp/systemctl3.py /usr/bin/systemctl3.py
 RUN sed -i -e "s|/usr/bin/env python.*|${PYTHON_EXE}|" /usr/bin/systemctl3.py
 
