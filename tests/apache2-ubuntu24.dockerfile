@@ -1,7 +1,7 @@
 # check=skip=CopyIgnoredFile
 FROM ubuntu:24.04
 LABEL __copyright__="(C) Guido Draheim, licensed under the EUPL" \
-      __version__="1.7.1516"
+      __version__="1.7.1522"
 
 ARG PYTHON=python3
 ARG PYTHONPKG=${PYTHON}

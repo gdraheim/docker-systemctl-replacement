@@ -1,6 +1,6 @@
 FROM opensuse/leap:15.6
 LABEL __copyright__="(C) Guido U. Draheim, licensed under the EUPL" \
-      __version__="1.7.1516"
+      __version__="1.7.1522"
 
 ARG PYTHON=python3
 ARG PYTHONPKG=${PYTHON}
