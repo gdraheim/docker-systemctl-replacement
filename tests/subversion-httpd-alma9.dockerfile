@@ -25,14 +25,15 @@ RUN echo '<a href="/svn/testrepo">/svn/testrepo</a>' > /var/www/html/index.html
 
 RUN mkdir -v /srv/svn \
     ; svnadmin create /srv/svn/testrepo \
-    ; htpasswd -b -c /etc/subversion/htpasswd ${TESTUSER} ${TESTPASS} \
+    ; htpasswd -b -c /etc/subversion/passwd ${TESTUSER} ${TESTPASS} \
     ; chown -R apache:apache /srv/svn/testrepo
-RUN { echo "<Location /svn>" \
+RUN { echo "RequestHeader edit Destination ^https http early" \
+    ; echo "<Location /svn>" \
     ; echo "  DAV svn" \
     ; echo "  SVNParentPath /srv/svn" \
     ; echo "  AuthType Basic"  \
     ; echo '  AuthName "Subversion Repo"' \
-    ; echo "  AuthUserFile /etc/subversion/htpasswd" \
+    ; echo "  AuthUserFile /etc/subversion/passwd" \
     ; echo "  Require valid-user" \
     ; echo "</Location>" \
     ; } > /etc/httpd/conf.d/svn.conf

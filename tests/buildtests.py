@@ -78,40 +78,40 @@ def decodes_(text: Union[str, bytes]) -> str:
         except:
             return text.decode("latin-1")
     return text
-def sh____(cmd: Union[str, List[str]], shell: bool = True) -> int:
+def sh____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> int:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
-    return subprocess.check_call(cmd, shell=shell)
-def sx____(cmd: Union[str, List[str]], shell: bool = True) -> int:
+    return subprocess.check_call(cmd, shell=shell, env=env)
+def sx____(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> int:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
-    return subprocess.call(cmd, shell=shell)
-def output(cmd: Union[str, List[str]], shell: bool = True) -> str:
+    return subprocess.call(cmd, shell=shell, env=env)
+def output(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> str:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
-    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE)
+    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, env=env)
     out, err = run.communicate()
     return decodes_(out)
-def output2(cmd: Union[str, List[str]], shell: bool = True) -> Tuple[str, int]:
+def output2(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> Tuple[str, int]:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
-    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE)
+    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, env=env)
     out, err = run.communicate()
     return decodes_(out), run.returncode
-def output3(cmd: Union[str, List[str]], shell: bool = True) -> Tuple[str, str, int]:
+def output3(cmd: Union[str, List[str]], shell: bool = True, env: Optional[Dict[str, str]] = None) -> Tuple[str, str, int]:
     if isinstance(cmd, str):
         logg.info(": %s", cmd)
     else:
         logg.info(": %s", " ".join(["'%s'" % item for item in cmd]))
-    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    run = subprocess.Popen(cmd, shell=shell, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     out, err = run.communicate()
     return decodes_(out), decodes_(err), run.returncode
 
@@ -322,7 +322,7 @@ class DockerBuildTest(unittest.TestCase):
         if "IPAddress" in values[0]["NetworkSettings"]:
             addr = values[0]["NetworkSettings"]["IPAddress"]
         elif "Networks" in values[0]["NetworkSettings"] and "bridge" in values[0]["NetworkSettings"]["Networks"]:
-            addr = values[0]["NetworkSettings"]["Networks"]["bridge"]["IPAddress"]
+            addr = values[0]["NetworkSettings"]["Networks"]["bridge"]["IPAddress"] # type: ignore[index]
         else:
             logg.fatal("can not detect IPAddress from NetworkSettings = %s", values[0]["NetworkSettings"])
             raise ValueError("can not detect IPAddress")
@@ -2351,7 +2351,7 @@ class DockerBuildTest(unittest.TestCase):
         container = self.ip_container(testname)
         # THEN
         sh____(F"{docker} cp {testname}:/etc/httpd/conf.d/svn.conf {testdir}/svn.conf")
-        sh____(F"{docker} cp {testname}:/etc/subversion/htpasswd {testdir}/htpasswd")
+        sh____(F"{docker} cp {testname}:/etc/subversion/passwd {testdir}/passwd")
         sh____(F"sleep 5; {curl} -o {testdir}/{testname}.txt http://{container}")
         sh____(F"               cat {testdir}/{testname}.txt")
         sh____(F"grep /svn/testrepo {testdir}/{testname}.txt")
@@ -2359,6 +2359,89 @@ class DockerBuildTest(unittest.TestCase):
         sh____(F"ls -la {testdir}/testrepo/.svn ")
         sh____(F"cd {testdir}/testrepo/ && echo 'checked' > checked.txt && svn add checked.txt ")
         sh____(F"cd {testdir}/testrepo/ && {svn} --non-interactive  --username {testuser} --password {password} ci -m checking")
+        sh____(F"{curl} -u '{testuser}:{password}' -o {testdir}/checking.txt http://{container}/svn/testrepo/checked.txt")
+        sh____(F"grep checked {testdir}/checking.txt")
+        out, err = output2(F"{curl} --silent http://{container}/svn/testrepo/checked.txt")
+        logg.info("err %i out %s", err, out)
+        self.assertIn("Unauthorized", out)
+        # cmd = "{docker} cp {testname}:/var/log/systemctl.log {testdir}/systemctl.log"
+        # sh____(cmd.format(**locals()))
+        # SAVE
+        cmd = "{docker} stop {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {saveto}/{savename}:latest"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} tag {images}/{testname}:{latest} {saveto}/{savename}:latest"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rmi {images}/{testname}:{latest}"
+        sx____(cmd.format(**locals()))
+        self.rm_testdir()
+    def test_9810_subversion_httpd_alma9_dockerfile(self) -> None:
+        """ WHEN using a dockerfile for systemd-enabled Almalinux and python3, 
+            THEN we can create an image with an Apache HTTP service 
+                 being installed and enabled with web_dav_svn configured.
+            WHEN container is started
+            THEN basic-auth is ready to checkout a test-repo. """
+        systemctl = tmp_systemctl3()
+        if not systemctl: self.skipTest("no python3 systemctl.py")
+        if not os.path.exists(DOCKER_SOCKET): self.skipTest("docker-based test")
+        if not os.path.exists(SVN_TOOL): self.skipTest("svn tool missing on local system")
+        svn = SVN_TOOL
+        docker = _docker
+        curl = _curl
+        python = _python or _python3
+        if not python.endswith("python3"): self.skipTest("using preinstalled python3 for almalinux:9")
+        latest = LATEST or os.path.basename(python)
+        testname = self.testname()
+        testdir = self.testdir()
+        name = "subversion-httpd-groups-alma9"
+        dockerfile = F"{name}.dockerfile"
+        addhosts = self.local_addhosts(dockerfile)
+        savename = docname(dockerfile)
+        saveto = SAVETO
+        images = IMAGES
+        # PRECHECK
+        tmpdir = F"{testdir}/tmp"
+        svnrepos =  F"{testdir}/svn"
+        svnconfigs =  F"{testdir}/subversion"
+        genconfigs = F"{tmpdir}/subversion"
+        os.makedirs(tmpdir)
+        os.makedirs(svnrepos)
+        os.makedirs(svnconfigs)
+        svnscript="svnrepos.sh"
+        sh____(F"svnadmin create {svnrepos}/testrepo")
+        envs = {"TMPDIR": tmpdir, "SVNREPOS": svnrepos, "SVNCONFIGS": svnconfigs}
+        sh____(F"bash {svnscript}", env=envs)
+        sh____(F"ls -l {svnrepos}")
+        sh____(F"ls -l {svnconfigs}")
+        sh____(F"ls -l {genconfigs}")
+        # WHEN
+        testuser = "testuser"
+        password = self.newpassword()
+        cmd = "{docker} build . -f {dockerfile} {addhosts} --build-arg TESTPASS={password} --tag {images}/{testname}:{latest}"
+        sh____(cmd.format(**locals()))
+        cmd = "{docker} rm --force {testname}"
+        sx____(cmd.format(**locals()))
+        cmd = "{docker} run -d --name {testname} {images}/{testname}:{latest}"
+        sh____(cmd.format(**locals()))
+        container = self.ip_container(testname)
+        # THEN
+        sh____(F"{docker} cp {testname}:/etc/httpd/conf.d/svn.conf {testdir}/svn.conf")
+        sh____(F"{docker} cp {testname}:/etc/subversion/passwd {testdir}/passwd")
+        sh____(F"sleep 5; {curl} -o {testdir}/{testname}.txt http://{container}")
+        sh____(F"               cat {testdir}/{testname}.txt")
+        sh____(F"grep /svn/testrepo {testdir}/{testname}.txt")
+        sh____(F"{svn} --non-interactive --username {testuser} --password {password} co http://{container}/svn/testrepo {testdir}/testrepo")
+        sh____(F"ls -la {testdir}/testrepo/.svn ")
+        sh____(F"cd {testdir}/testrepo/ && echo 'checked' > checked.txt && svn add checked.txt ")
+        try:
+            sh____(F"cd {testdir}/testrepo/ && {svn} --non-interactive  --username {testuser} --password {password} ci -m checking")
+            self.assertFalse("commit should fail without committer permissions!") # pylint: disable=redundant-unittest-assert
+        except subprocess.CalledProcessError as e:
+            sh____(F"{docker} exec {testname} bash -c 'sed -i -e \"/^committers:/s/committers:/& testuser/\" /tmp/subversion/svn-testrepo.groups'")
+            sh____(F"cd {testdir}/testrepo/ && {svn} --non-interactive  --username {testuser} --password {password} ci -m checking")
         sh____(F"{curl} -u '{testuser}:{password}' -o {testdir}/checking.txt http://{container}/svn/testrepo/checked.txt")
         sh____(F"grep checked {testdir}/checking.txt")
         out, err = output2(F"{curl} --silent http://{container}/svn/testrepo/checked.txt")
