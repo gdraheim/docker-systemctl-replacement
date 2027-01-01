@@ -1507,6 +1507,45 @@ class SystemctlBaseTest(unittest.TestCase):
         self.assertTrue(greps(err, "atleast three levels"))
         self.coverage()
         self.end()
+    def test_1089_no_warn_hides_warnings(self) -> None:
+        """ check that --no-warn hides the warnings but not the errors"""
+        self.begin()
+        testname = self.testname()
+        testdir = self.testdir()
+        root = self.root(testdir)
+        systemctl = cover() + _systemctl_py + " --root=" + root
+        text_file(os_path(root, "/etc/systemd/system/zzb.service"), """
+            [Unit]
+            Description=Testing B
+            [Service]
+            Type=simple
+            ExecStart=runB
+            ExecReload=/bin/kill -HUP $MAINPID
+            [Install]
+            WantedBy=multi-user.target""")
+        #
+        cmd = "{systemctl} daemon-reload 2>&1"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertTrue(greps(out, r"b.service: the use of /bin/kill is not recommended"))
+        self.assertTrue(greps(out, r"b.service:.* Executable path is not absolute"))
+        #
+        cmd = "{systemctl} daemon-reload --no-warn 2>&1"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertFalse(greps(out, r"the use of /bin/kill is not recommended"))
+        self.assertTrue(greps(out, r"b.service:.* Executable path is not absolute"))
+        #
+        cmd = "{systemctl} daemon-reload --no-warn -vv 2>&1"
+        out, end = output2(cmd.format(**locals()))
+        logg.info(" %s =>%s\n%s", cmd, end, out)
+        self.assertEqual(end, 0)
+        self.assertTrue(greps(out, r"b.service: the use of /bin/kill is not recommended"))
+        self.rm_testdir()
+        self.coverage()
+        self.end()
     def test_1090_check_syntax_errors_are_shown_on_daemon_reload(self) -> None:
         """ check that syntax errors are shown"""
         self.begin()
