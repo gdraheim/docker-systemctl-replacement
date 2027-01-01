@@ -7437,7 +7437,7 @@ def main() -> int:
     _o.add_option("--no-pager", action="store_true", default=_no_pager,
                   help="Do not pipe output into pager (mostly ignored)")
     _o.add_option("--no-warn", action="store_true",
-                  help="Do not generate certain warnings (ignored)")
+                  help="Do not generate certain warnings (only show errors unless -v is given)")
     #
     _o.add_option("--maxtimeout", metavar="SEC", default=DefaultMaximumTimeout,
                   help="..override max timeout [%default]")
@@ -7457,7 +7457,7 @@ def main() -> int:
                   help="..keep running as init-process (default if PID 1)")
     opt, args = _o.parse_args()
     logging.basicConfig(level = max(0, logging.FATAL - 10 * opt.verbose))
-    logg.setLevel(max(0, NOTE - 5 * opt.verbose))
+    logg.setLevel(max(0, (logging.ERROR if opt.no_warn else NOTE) - 5 * opt.verbose))
     #
     _extra_vars = opt.extra_vars
     _force = opt.force
